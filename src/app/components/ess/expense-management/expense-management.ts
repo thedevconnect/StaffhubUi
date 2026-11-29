@@ -10,7 +10,8 @@ import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { DialogModule } from 'primeng/dialog';
 import { TableModule } from 'primeng/table';
-import { MessageService } from 'primeng/api';
+import { MessageService, ConfirmationService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
@@ -53,15 +54,17 @@ interface DetailRow {
     FloatLabelModule,
     InputTextModule,
     TooltipModule,
+    ConfirmDialogModule,
     TableTemplate
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './expense-management.html',
   styleUrl: './expense-management.scss'
 })
 export class ExpenseManagement implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
   private expenseService = inject(ExpenseService);
   private authService = inject(AuthService);
@@ -441,9 +444,9 @@ export class ExpenseManagement implements OnInit, OnDestroy {
     const user = this.authService.user();
     if (user) {
       this.currentUser = user;
-      const roles = (user.roles || []).map((r: any) => typeof r === 'string' ? r : r.roleId || r.roleName || '');
-      const userRolesStr = roles.join(',').toUpperCase();
-      this.isHR = userRolesStr.includes('HR_ADMIN') || userRolesStr.includes('ADMIN') || userRolesStr.includes('SUPER_ADMIN') || userRolesStr.includes('DEVELOPER');
+      const roles = (user.roles || []).map((r: any) => typeof r === 'string' ? r : r.roleId || r.rolDes || r.roleName || '');
+      const userRolesStr = `${user.role || ''},${roles.join(',')}`.toUpperCase();
+      this.isHR = userRolesStr.includes('HR_ADMIN') || userRolesStr.includes('HRADMIN') || userRolesStr.includes('ADMIN') || userRolesStr.includes('SUPER_ADMIN') || userRolesStr.includes('DEVELOPER');
 
       // Set columns dynamically if not HR
       if (!this.isHR) {
@@ -641,9 +644,12 @@ export class ExpenseManagement implements OnInit, OnDestroy {
       next: (res: any) => {
         const claim = res && res.success ? res.data : row;
         this.editingClaimId = claim.id;
+        const transferType = claim.transfer_type || claim.transferType || 'Self';
+        this.selectedTargetEmployeeId = transferType === 'Other' ? (claim.employee_id || null) : null;
 
         this.expenseForm.patchValue({
-          transferType: claim.transfer_type || claim.transferType || 'Self',
+          transferType,
+          selectedEmployeeId: this.selectedTargetEmployeeId,
           requestNo: claim.request_no || claim.requestNo,
           submitFor: claim.submit_for || claim.submitFor || 'Tour Reimbursement',
           visitLocation: claim.visit_location || claim.visitLocation || '',
@@ -666,6 +672,7 @@ export class ExpenseManagement implements OnInit, OnDestroy {
           toDate: item.to_date ? new Date(item.to_date) : new Date(),
           amount: Number(item.amount) || 0,
           details: item.details || '',
+          attachmentName: (item.attachment_url || item.attachmentUrl) ? 'Attached' : undefined,
           attachmentUrl: item.attachment_url || item.attachmentUrl || undefined
         }));
 
@@ -674,6 +681,7 @@ export class ExpenseManagement implements OnInit, OnDestroy {
       },
       error: () => {
         this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch claim details for edit' });
+        this.cdr.markForCheck();
       }
     });
   }
@@ -910,17 +918,41 @@ export class ExpenseManagement implements OnInit, OnDestroy {
     });
   }
 
+  onActionClicked(event: { actionId: string; row: any }): void {
+    const { actionId, row } = event;
+    if (actionId === 'view') {
+      this.viewClaimDetails(row);
+    } else if (actionId === 'edit') {
+      this.editClaim(row);
+    } else if (actionId === 'delete') {
+      this.deleteClaim(row.id);
+    }
+  }
+
   deleteClaim(claimId: number): void {
-    this.expenseService.deleteClaim(claimId).subscribe({
-      next: (res: any) => {
-        if (res && res.success) {
-          this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Expense claim deleted.' });
-          this.viewDialogVisible = false;
-          this.loadClaims();
-        }
-      },
-      error: (err) => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to delete claim' });
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to delete this expense claim?',
+      header: 'Delete Expense Claim',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonProps: { label: 'Delete', severity: 'danger' },
+      rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
+      accept: () => {
+        this.expenseService.deleteClaim(claimId).subscribe({
+          next: (res: any) => {
+            if (res && res.success) {
+              this.messageService.add({ severity: 'success', summary: 'Deleted', detail: 'Expense claim deleted successfully.' });
+              this.viewDialogVisible = false;
+              this.loadClaims();
+            } else {
+              this.messageService.add({ severity: 'error', summary: 'Error', detail: res?.message || 'Failed to delete claim' });
+            }
+            this.cdr.markForCheck();
+          },
+          error: (err) => {
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to delete claim' });
+            this.cdr.markForCheck();
+          }
+        });
       }
     });
   }

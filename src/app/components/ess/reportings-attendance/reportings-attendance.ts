@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
@@ -15,6 +16,7 @@ import { AttendanceService } from '../../../shared/services/attendance.service';
   imports: [
     CommonModule,
     FormsModule,
+    RouterLink,
     ToastModule,
     BreadcrumbModule,
     ButtonModule,
@@ -34,6 +36,7 @@ export class ReportingsAttendance implements OnInit {
   attendanceService = inject(AttendanceService);
   messageService = inject(MessageService);
   cdr = inject(ChangeDetectorRef);
+  router = inject(Router);
   Math = Math;
 
   isLoading = false;
@@ -81,8 +84,18 @@ export class ReportingsAttendance implements OnInit {
     { key: 'swipe_out', header: 'Swipe Out', pipe: 'date', pipeArgs: 'hh:mm:ss a', isSortable: true },
     { key: 'total_time', header: 'Total Work Time' },
     { key: 'swipe_in_address', header: 'Location / Device' },
-    { key: 'attendance_status', header: 'Status' }
+    { key: 'attendance_status', header: 'Status' },
+    { key: 'actions', header: 'Actions' }
   ];
+
+  openRegularizeForMember(item: any): void {
+    this.router.navigate(['/ess/team-regularizations'], {
+      queryParams: {
+        employeeId: item.user_id,
+        date: this.formattedSelectedDate
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadTeamAttendance();

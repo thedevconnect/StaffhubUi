@@ -235,22 +235,94 @@ export class LeaveApplication {
   }
 
   updateLeaveTypeOptions() {
-    const elBal = this.leaveSummary?.earnedLeave?.remaining ?? 0;
-    const clBal = this.leaveSummary?.casualLeave?.remaining ?? 0;
-    const slBal = this.leaveSummary?.sickLeave?.remaining ?? 0;
-    const plBal = this.leaveSummary?.parentalLeave?.remaining ?? 5;
+    const getUsable = (bucket: any, fallback = 0): number => {
+      if (!bucket) return fallback;
+      if (bucket.available !== undefined && bucket.available !== null) {
+        return Math.max(0, Number(bucket.available));
+      }
+      return Math.max(0, Number(bucket.remaining ?? fallback) - Number(bucket.pending ?? 0));
+    };
 
-    this.leaveTypeDrp = [
-      { drpOption: `Casual Leave (${clBal} bal)`, drpValue: 'Casual Leave', bal: clBal },
-      { drpOption: `Earned Leave (${elBal} bal)`, drpValue: 'Earned Leave', bal: elBal },
-      { drpOption: `Sick Leave (${slBal} bal)`, drpValue: 'Sick Leave', bal: slBal },
-      { drpOption: `Parental Leave (${plBal} bal)`, drpValue: 'Parental Leave', bal: plBal },
-      { drpOption: `Loss of Pay (LOP)`, drpValue: 'LOP', bal: 'LOP' }
+    const elBal = getUsable(this.leaveSummary?.earnedLeave, 0);
+    const clBal = getUsable(this.leaveSummary?.casualLeave, 0);
+    const slBal = getUsable(this.leaveSummary?.sickLeave, 0);
+    const mlBal = getUsable(this.leaveSummary?.maternityLeave, 0);
+    const ptlBal = getUsable(this.leaveSummary?.paternityLeave, 0);
+    const plBal = getUsable(this.leaveSummary?.parentalLeave, 5);
+    const gender = (this.leaveSummary?.gender || '').toUpperCase();
+
+    const reqDays = this.requestedDays || 1;
+    const options: any[] = [
+      {
+        drpOption: `Casual Leave (${clBal} bal)`,
+        drpValue: 'Casual Leave',
+        bal: clBal,
+        isLop: false,
+        disabled: clBal <= 0 || reqDays > clBal
+      },
+      {
+        drpOption: `Earned Leave (${elBal} bal)`,
+        drpValue: 'Earned Leave',
+        bal: elBal,
+        isLop: false,
+        disabled: elBal <= 0 || reqDays > elBal
+      },
+      {
+        drpOption: `Sick Leave (${slBal} bal)`,
+        drpValue: 'Sick Leave',
+        bal: slBal,
+        isLop: false,
+        disabled: slBal <= 0 || reqDays > slBal
+      }
     ];
 
-    if (!this.leaveTypedata && this.leaveTypeDrp.length > 0) {
-      this.selectLeaveType(this.leaveTypeDrp[0].drpValue);
+    if (gender === 'FEMALE') {
+      options.push({
+        drpOption: `Maternity Leave (${mlBal} bal)`,
+        drpValue: 'Maternity Leave',
+        bal: mlBal,
+        isLop: false,
+        disabled: mlBal <= 0 || reqDays > mlBal
+      });
+    } else if (gender === 'MALE') {
+      options.push({
+        drpOption: `Paternity Leave (${ptlBal} bal)`,
+        drpValue: 'Paternity Leave',
+        bal: ptlBal,
+        isLop: false,
+        disabled: ptlBal <= 0 || reqDays > ptlBal
+      });
+    } else if (gender === 'OTHER') {
+      options.push({
+        drpOption: `Parental Leave (${plBal} bal)`,
+        drpValue: 'Parental Leave',
+        bal: plBal,
+        isLop: false,
+        disabled: plBal <= 0 || reqDays > plBal
+      });
     }
+
+    options.push({
+      drpOption: `Loss of Pay (LOP)`,
+      drpValue: 'LOP',
+      bal: 'LOP',
+      isLop: true,
+      disabled: false
+    });
+
+    this.leaveTypeDrp = options;
+
+    const currentOpt = this.leaveTypeDrp.find((o: any) => o.drpValue === this.leaveTypedata);
+    if (!currentOpt || currentOpt.disabled) {
+      const firstEligible = this.leaveTypeDrp.find((o: any) => !o.disabled);
+      if (firstEligible) {
+        this.selectLeaveType(firstEligible.drpValue);
+      }
+    }
+  }
+
+  get hasPaidLeaveEligible(): boolean {
+    return (this.leaveTypeDrp || []).some((opt: any) => !opt.isLop && !opt.disabled);
   }
 
   session = 'Full Day';
@@ -260,6 +332,7 @@ export class LeaveApplication {
     this.sessionFrom = val;
     this.sessionTo = val;
     this.leaveForm.patchValue({ session: val, sessionFrom: val, sessionTo: val });
+    this.calculateDays();
   }
 
   selectSessionFrom(val: any) {
@@ -271,6 +344,15 @@ export class LeaveApplication {
   }
 
   selectLeaveType(val: any) {
+    const opt = (this.leaveTypeDrp || []).find((o: any) => o.drpValue === val);
+    if (opt && opt.disabled) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Insufficient Balance',
+        detail: `${opt.drpValue} has ${opt.bal} available day(s) for ${this.requestedDays} requested day(s). Please choose Loss of Pay (LOP).`
+      });
+      return;
+    }
     this.leaveTypedata = val;
     this.leaveForm.patchValue({ leaveType: val });
   }
@@ -288,10 +370,20 @@ export class LeaveApplication {
     const from = this.leaveForm.get('dateFrom')?.value;
     const to = this.leaveForm.get('dateTo')?.value;
     if (from && to) {
-      const start = new Date(from).getTime();
-      const end = new Date(to).getTime();
-      const diffDays = Math.round((end - start) / (1000 * 3600 * 24)) + 1;
-      this.requestedDays = diffDays > 0 ? diffDays : 1;
+      const fDate = new Date(from);
+      const tDate = new Date(to);
+      fDate.setHours(0, 0, 0, 0);
+      tDate.setHours(0, 0, 0, 0);
+      const fStr = `${fDate.getFullYear()}-${fDate.getMonth()}-${fDate.getDate()}`;
+      const tStr = `${tDate.getFullYear()}-${tDate.getMonth()}-${tDate.getDate()}`;
+      const sess = String(this.session || this.leaveForm.get('session')?.value || 'Full Day').toLowerCase();
+      if (fStr === tStr && (sess.includes('first') || sess.includes('second'))) {
+        this.requestedDays = 0.5;
+      } else {
+        const diffDays = Math.round((tDate.getTime() - fDate.getTime()) / (1000 * 3600 * 24)) + 1;
+        this.requestedDays = diffDays > 0 ? diffDays : 1;
+      }
+      this.updateLeaveTypeOptions();
     }
   }
   noDatafoundCard: boolean = false;
@@ -373,7 +465,7 @@ export class LeaveApplication {
     }
     this.cdr.markForCheck();
 
-    this.leaveService.getLeaves().subscribe({
+    this.leaveService.getLeaves(true).subscribe({
       next: (res) => {
         if (showLoader) {
           this.isLoading = false;
@@ -510,10 +602,12 @@ export class LeaveApplication {
       this.sessionFrom = data['from Session'] || 'Full Day';
       this.sessionTo = data['to Session'] || 'Full Day';
       this.leaveTypedata = data['leave Type'] || data['leave_type'];
+      this.calculateDays();
+      if (this.leaveTypedata) {
+        this.leaveForm.patchValue({ leaveType: this.leaveTypedata });
+      }
     } else {
       this.editingId = null;
-      const defaultLType = this.leaveTypeDrp?.[0]?.drpValue || 'Casual Leave';
-      this.leaveTypedata = defaultLType;
       this.session = 'Full Day';
       this.leaveForm.reset({
         dateFrom: new Date(),
@@ -521,8 +615,14 @@ export class LeaveApplication {
         session: 'Full Day',
         sessionFrom: 'Full Day',
         sessionTo: 'Full Day',
-        leaveType: defaultLType
+        leaveType: ''
       });
+      this.requestedDays = 1;
+      this.updateLeaveTypeOptions();
+      const defaultOpt = (this.leaveTypeDrp || []).find((o: any) => !o.disabled) || this.leaveTypeDrp?.[0];
+      if (defaultOpt) {
+        this.selectLeaveType(defaultOpt.drpValue);
+      }
     }
     this.cdr.markForCheck();
     this.cdr.detectChanges();
@@ -532,6 +632,17 @@ export class LeaveApplication {
     if (this.leaveForm.invalid) {
       this.leaveForm.markAllAsTouched();
       this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Please fill all required fields correctly.' });
+      return;
+    }
+
+    const chosenType = this.leaveForm.value.leaveType || this.leaveTypedata;
+    const selectedOpt = (this.leaveTypeDrp || []).find((o: any) => o.drpValue === chosenType);
+    if (!selectedOpt || (selectedOpt.disabled && this.postType !== 'edit')) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Insufficient Leave Balance',
+        detail: `${chosenType} does not have enough available balance (${this.requestedDays} day(s) requested). Please select Loss of Pay (LOP).`
+      });
       return;
     }
 
@@ -568,7 +679,8 @@ export class LeaveApplication {
             this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Data saved successfully!' });
             this.visible = false;
 
-            const lType = this.leaveTypeDrp?.[0]?.drpValue || 'Casual Leave';
+            const defaultOpt = (this.leaveTypeDrp || []).find((o: any) => !o.disabled) || this.leaveTypeDrp?.[0];
+            const lType = defaultOpt?.drpValue || 'LOP';
 
             this.leaveForm.reset({
               dateFrom: new Date(),
@@ -580,6 +692,7 @@ export class LeaveApplication {
             });
 
             this.session = 'Full Day';
+            this.requestedDays = 1;
             this.leaveTypedata = lType;
 
             this.getViewData();

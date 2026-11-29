@@ -14,8 +14,16 @@
     </p>
   </div>
 
-  <!-- Date Selection & Refresh Control -->
-  <div class="flex items-center gap-3">
+  <!-- Date Selection & Quick Team Links -->
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a routerLink="/ess/team-regularizations"
+      class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-xl transition">
+      <i class="pi pi-check-square text-xs"></i> Team Regularizations
+    </a>
+    <a routerLink="/ess/team-leaves"
+      class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl transition">
+      <i class="pi pi-calendar text-xs"></i> Team Leaves
+    </a>
     <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
       <i class="pi pi-calendar text-indigo-600 text-sm"></i>
       <span class="text-xs font-bold text-slate-700">Filter Date:</span>
@@ -105,6 +113,8 @@
       [isLoading]="isLoading"
       [exportFileName]="'Team_Attendance_' + formattedSelectedDate" 
       (refresh)="loadTeamAttendance()" 
+      [tableActions]="[]"
+      [actionTemplate]="teamActionTpl"
       [cellTemplates]="{
         employee_code: empCodeTpl,
         employee_name: empNameTpl,
@@ -114,6 +124,14 @@
         swipe_in_address: locationTpl,
         attendance_status: statusTpl
       }">
+      <ng-template #teamActionTpl let-item>
+        <button *ngIf="!item.swipe_in || !item.swipe_out" type="button" (click)="openRegularizeForMember(item)"
+          class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200 rounded-lg transition cursor-pointer"
+          title="Regularize attendance for this reportee">
+          <i class="pi pi-calendar-plus text-[10px]"></i> Regularize
+        </button>
+        <span *ngIf="item.swipe_in && item.swipe_out" class="text-[11px] text-emerald-600 font-semibold">Complete</span>
+      </ng-template>
     </app-table-template>
   </div>
 </div>

@@ -123,6 +123,9 @@
         <div>
           <div class="font-bold text-slate-900 text-xs">{{ row.employeeName }}</div>
           <div class="text-[10px] text-slate-400 font-medium">{{ row.employeeCode }}</div>
+          <div *ngIf="row.raw?.reporting_manager_name" class="text-[10px] text-indigo-600 font-medium">
+            Mgr: {{ row.raw.reporting_manager_name }} ({{ row.raw.manager_status || 'PENDING' }})
+          </div>
         </div>
       </div>
     </ng-template>

@@ -22,6 +22,8 @@ export interface NotificationResponse {
     pendingLeaves: NotificationItem[];
     pendingTickets: NotificationItem[];
     pendingAssets?: NotificationItem[];
+    teamPendingRequests?: NotificationItem[];
+    teamPendingLeaves?: NotificationItem[];
   };
 }
 

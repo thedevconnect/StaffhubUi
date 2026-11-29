@@ -57,6 +57,23 @@ export class EmployeeManagementService {
     return this.http.put(`${this.apiBase}/api/employees/${id}/custom-location`, payload);
   }
 
+  updateReportingManager(id: number | string, payload: { reportingManagerId: number | null; reportingManagerName?: string | null }): Observable<any> {
+    return this.http.put(`${this.apiBase}/api/employees/${id}/reporting-manager`, payload);
+  }
+
+  getMyTeam(): Observable<{ success: boolean; isReportingManager: boolean; directReporteesCount: number; data: Employee[] }> {
+    return this.http
+      .get<any>(`${this.apiBase}/api/employees/my-team`)
+      .pipe(
+        map((res) => ({
+          success: !!res?.success,
+          isReportingManager: !!res?.isReportingManager,
+          directReporteesCount: Number(res?.directReporteesCount || 0),
+          data: Array.isArray(res?.data) ? res.data.map((item: any) => this.normalizeEmployee(item)) : []
+        }))
+      );
+  }
+
   private toApiPayload(payload: CreateEmployeeRequest | UpdateEmployeeRequest): any {
     const companyId = this.toNumberOrUndefined(payload.companyId ?? payload.company_id);
     const reportingManagerId = this.toNumberOrNull(payload.reportingManagerId ?? payload.reporting_manager_id);
@@ -89,14 +106,15 @@ export class EmployeeManagementService {
       designation,
       department,
       reportingManagerName,
+      reportingManagerId,
       joiningDate,
       employmentType,
       workLocation,
       ...((payload.dob || payload.dateOfBirth) ? { dob: payload.dob || payload.dateOfBirth } : {}),
+      ...(payload.gender ? { gender: String(payload.gender).toUpperCase() } : {}),
       ...(role ? { role } : {}),
       ...(status ? { status } : {}),
-      ...(companyId ? { companyId } : {}),
-      ...(reportingManagerId ? { reportingManagerId } : {})
+      ...(companyId ? { companyId } : {})
     };
   }
 
@@ -166,6 +184,8 @@ export class EmployeeManagementService {
       reportingManager: employee?.reportingManager ?? employee?.reporting_manager_name ?? employee?.reporting_manager ?? '',
       reportingManagerName: employee?.reportingManagerName ?? employee?.reporting_manager_name ?? employee?.reportingManager ?? employee?.reporting_manager ?? '',
       reporting_manager_name: employee?.reporting_manager_name ?? employee?.reportingManagerName ?? employee?.reportingManager ?? employee?.reporting_manager ?? '',
+      reportingManagerId: employee?.reportingManagerId ?? employee?.reporting_manager_id ?? null,
+      reporting_manager_id: employee?.reporting_manager_id ?? employee?.reportingManagerId ?? null,
       joiningDate: employee?.joiningDate ?? employee?.joining_date ?? '',
       joining_date: employee?.joining_date ?? employee?.joiningDate ?? '',
       company_name: employee?.company_name ?? employee?.companyName ?? '',
@@ -188,6 +208,7 @@ export class EmployeeManagementService {
       custom_radius: employee?.custom_radius,
       dob: employee?.dob ?? employee?.date_of_birth ?? employee?.dateOfBirth ?? '',
       dateOfBirth: employee?.dob ?? employee?.date_of_birth ?? employee?.dateOfBirth ?? '',
+      gender: employee?.gender ? String(employee.gender).toUpperCase() : null,
       profilePicture: employee?.profile_picture ?? employee?.profilePicture ?? ''
     };
   }

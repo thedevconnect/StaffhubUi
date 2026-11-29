@@ -27,7 +27,7 @@
       </ng-template>
 
       <ng-template pTemplate="content">
-        <div class="flex flex-col h-full bg-slate-50/50 gap-4 p-4 pb-24">
+        <div class="flex flex-col bg-slate-50/50 gap-4 p-4 pb-8">
           
           <div *ngIf="!leaveHistoryData || leaveHistoryData.length === 0" class="flex flex-col items-center justify-center py-10 opacity-50">
              <i class="pi pi-info-circle text-4xl mb-3 text-gray-400"></i>
@@ -68,6 +68,9 @@
         </h2>
         <p class="text-xs text-slate-500 mt-0.5">
           View your leave balance summary and manage your leave requests.
+          <span class="text-indigo-600 font-semibold ml-1">
+            (Auto-credited on 1st of every month: +1.0 EL, +0.5 CL • Pro-rata on joining month)
+          </span>
         </p>
       </div>
 
@@ -92,10 +95,10 @@
         <div class="space-y-0.5">
           <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Available Balance</span>
           <div class="text-xl font-black text-emerald-800 leading-none">
-            {{ (leaveSummary?.casualLeave?.remaining || 0) + (leaveSummary?.earnedLeave?.remaining || 0) + (leaveSummary?.sickLeave?.remaining || 0) }} <span class="text-xs font-bold text-emerald-600">Days</span>
+            {{ leaveSummary?.totals?.totalAvailable ?? ((leaveSummary?.casualLeave?.remaining || 0) + (leaveSummary?.earnedLeave?.remaining || 0) + (leaveSummary?.sickLeave?.remaining || 0)) }} <span class="text-xs font-bold text-emerald-600">Days</span>
           </div>
           <div class="text-[10px] font-medium text-slate-500">
-            CL: {{ leaveSummary?.casualLeave?.remaining || 0 }} | EL: {{ leaveSummary?.earnedLeave?.remaining || 0 }} | SL: {{ leaveSummary?.sickLeave?.remaining || 0 }}
+            CL: {{ leaveSummary?.casualLeave?.available ?? leaveSummary?.casualLeave?.remaining ?? 0 }} | EL: {{ leaveSummary?.earnedLeave?.available ?? leaveSummary?.earnedLeave?.remaining ?? 0 }} | SL: {{ leaveSummary?.sickLeave?.available ?? leaveSummary?.sickLeave?.remaining ?? 0 }}
           </div>
         </div>
         <div class="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0">
@@ -191,148 +194,170 @@
     </ng-template>
   </div>
 
-  <p-drawer [(visible)]="visible" position="right" [modal]="true" [style]="{ width: '100%', maxWidth: '600px' }"
+  <p-drawer [(visible)]="visible" position="right" [modal]="true" [style]="{ width: '100%', maxWidth: '580px' }"
     (onHide)="onDrawerHide()" styleClass="modern-drawer">
 
     <!-- Header -->
     <ng-template pTemplate="header">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shadow-sm">
-          <i [class]="headerIcon" class="text-xl"></i>
+        <div class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shadow-xs">
+          <i [class]="headerIcon" class="text-base"></i>
         </div>
-        <h3 class="text-xl font-black text-gray-800 m-0 uppercase tracking-tight">{{header}}</h3>
+        <div>
+          <h3 class="text-base font-black text-gray-800 m-0 uppercase tracking-tight">{{header}}</h3>
+          <p class="text-[11px] text-slate-400 m-0">Select dates, leave type, and reason</p>
+        </div>
       </div>
     </ng-template>
 
     <!-- Content -->
     <ng-template pTemplate="content">
-      <div class="flex flex-col h-full bg-slate-50/50">
-        <form [formGroup]="leaveForm" class="flex flex-col gap-6 p-4 sm:p-6 pb-24">
+      <form [formGroup]="leaveForm" class="flex flex-col gap-3.5 py-2">
 
-          <!-- Date Section -->
-          <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-6">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div class="flex flex-col gap-2">
-                <label class="text-[10px] uppercase font-black text-gray-400 tracking-widest px-1">From Date <span
-                    class="text-red-500">*</span></label>
-                <p-datepicker formControlName="dateFrom" dateFormat="dd/mm/yy" (onSelect)="onDateFromChange()"
-                  appendTo="body" styleClass="w-full" placeholder="Select start date"
-                  [inputStyleClass]="isInvalid('dateFrom') ? 'border-red-500 rounded-xl py-3' : 'rounded-xl py-3 border-gray-100 bg-gray-50/50'"
-                  [showIcon]="true" class="w-full">
-                </p-datepicker>
-                <p *ngIf="isInvalid('dateFrom')" class="text-red-500 text-[10px] font-bold px-1 transition-all">Required
-                  field</p>
-              </div>
-
-              <div class="flex flex-col gap-2">
-                <label class="text-[10px] uppercase font-black text-gray-400 tracking-widest px-1">To Date <span
-                    class="text-red-500">*</span></label>
-                <p-datepicker formControlName="dateTo" (onSelect)="calculateDays()" [showIcon]="true" dateFormat="dd/mm/yy"
-                  [minDate]="leaveForm.get('dateFrom')?.value || minDate" appendTo="body" styleClass="w-full"
-                  placeholder="Select end date" [inputStyleClass]="'rounded-xl py-3 border-gray-100 bg-gray-50/50'"
-                  class="w-full">
-                </p-datepicker>
-              </div>
+        <!-- Date Section -->
+        <div class="bg-white p-4 rounded-2xl shadow-2xs border border-slate-200/80 flex flex-col gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[10px] uppercase font-black text-slate-400 tracking-wider px-0.5">From Date <span
+                  class="text-red-500">*</span></label>
+              <p-datepicker formControlName="dateFrom" dateFormat="dd/mm/yy" (onSelect)="onDateFromChange()"
+                appendTo="body" styleClass="w-full" placeholder="Select start date"
+                [inputStyleClass]="isInvalid('dateFrom') ? 'border-red-500 rounded-xl py-2' : 'rounded-xl py-2 border-slate-200 bg-slate-50/50'"
+                [showIcon]="true" class="w-full">
+              </p-datepicker>
+              <p *ngIf="isInvalid('dateFrom')" class="text-red-500 text-[10px] font-bold px-1">Required field</p>
             </div>
 
-            <!-- Duration Badge -->
-            <div class="flex items-center justify-between bg-blue-50/70 p-3 rounded-xl border border-blue-100/60">
-              <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                <i class="pi pi-clock text-blue-600"></i> Requested Leave Duration:
-              </span>
-              <span class="text-xs font-black bg-blue-600 text-white px-2.5 py-1 rounded-lg">
-                {{ requestedDays }} {{ requestedDays === 1 ? 'Day' : 'Days' }}
-              </span>
-            </div>
-
-            <!-- Single Session Dropdown / Selector -->
-            <div class="flex flex-col gap-2 pt-2">
-              <label class="text-[10px] uppercase font-black text-gray-400 tracking-widest px-1">Session <span class="text-red-500">*</span></label>
-              <div class="grid grid-cols-3 gap-2 bg-gray-100/60 p-1.5 rounded-xl border border-gray-100">
-                <button *ngFor="let opt of sessionDrp" type="button" (click)="selectSession(opt.drpValue)"
-                  class="px-3 py-2.5 rounded-lg text-xs font-black transition-all" [ngClass]="{
-                    'bg-white text-blue-600 shadow-sm scale-[0.98] border border-blue-100': session === opt.drpValue,
-                    'text-gray-400 hover:text-gray-600': session !== opt.drpValue
-                  }">
-                  {{opt.drpOption}}
-                </button>
-              </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[10px] uppercase font-black text-slate-400 tracking-wider px-0.5">To Date <span
+                  class="text-red-500">*</span></label>
+              <p-datepicker formControlName="dateTo" (onSelect)="calculateDays()" [showIcon]="true" dateFormat="dd/mm/yy"
+                [minDate]="leaveForm.get('dateFrom')?.value || minDate" appendTo="body" styleClass="w-full"
+                placeholder="Select end date" [inputStyleClass]="'rounded-xl py-2 border-slate-200 bg-slate-50/50'"
+                class="w-full">
+              </p-datepicker>
             </div>
           </div>
 
-          <!-- Leave Type Selection with Live Balance Badges -->
-          <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-3">
-            <label class="text-[10px] uppercase font-black text-gray-400 tracking-widest px-1">
-              Select Leave Type <span class="text-red-500">*</span>
-            </label>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button *ngFor="let opt of leaveTypeDrp" type="button" (click)="selectLeaveType(opt.drpValue)"
-                class="px-3.5 py-3 rounded-xl text-xs font-black transition-all border flex items-center justify-between cursor-pointer" [ngClass]="{
-                  'bg-indigo-600 text-white border-indigo-600 shadow-md scale-[1.01]': leaveTypedata === opt.drpValue,
-                  'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100': leaveTypedata !== opt.drpValue
+          <!-- Duration Badge -->
+          <div class="flex items-center justify-between bg-blue-50/70 px-3 py-2 rounded-xl border border-blue-100/80">
+            <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+              <i class="pi pi-clock text-blue-600"></i> Requested Leave Duration:
+            </span>
+            <span class="text-xs font-black bg-blue-600 text-white px-2.5 py-0.5 rounded-lg">
+              {{ requestedDays }} {{ requestedDays === 1 ? 'Day' : 'Days' }}
+            </span>
+          </div>
+
+          <!-- Single Session Selector -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[10px] uppercase font-black text-slate-400 tracking-wider px-0.5">Session <span
+                class="text-red-500">*</span></label>
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100/70 p-1 rounded-xl border border-slate-200/60">
+              <button *ngFor="let opt of sessionDrp" type="button" (click)="selectSession(opt.drpValue)"
+                class="px-2.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer" [ngClass]="{
+                  'bg-white text-blue-600 shadow-xs border border-blue-100': session === opt.drpValue,
+                  'text-slate-500 hover:text-slate-700': session !== opt.drpValue
                 }">
-                <span>{{ opt.drpOption }}</span>
-                <i *ngIf="leaveTypedata === opt.drpValue" class="pi pi-check-circle text-white text-sm"></i>
+                {{opt.drpOption}}
               </button>
             </div>
           </div>
+        </div>
 
-          <!-- Additional Details -->
-          <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-6">
-            <!-- Cc To -->
-            <div class="flex flex-col gap-2">
-              <label class="text-[10px] uppercase font-black text-gray-400 tracking-widest px-1">CC Notification</label>
-              <p-select formControlName="ccTo" [options]="ccDrp" optionLabel="drpOption" [filter]="true"
-                filterBy="drpOption" placeholder="Search team member..." styleClass="w-full rounded-xl py-1"
-                appendTo="body">
-                <ng-template pTemplate="selectedItem" let-selected>
-                  <div *ngIf="selected" class="flex flex-col">
-                    <span
-                      class="text-[11px] font-black text-gray-800 uppercase tracking-tight">{{selected.drpOption.split('/')[0]}}</span>
-                  </div>
-                </ng-template>
-                <ng-template pTemplate="item" let-option>
-                  <div class="flex flex-col py-1">
-                    <span class="text-xs font-bold text-gray-800">{{option.drpOption.split('/')[0]}}</span>
-                    <span class="text-[10px] text-gray-400 font-medium italic">{{option.drpOption.split('/')[1]}}</span>
-                  </div>
-                </ng-template>
-              </p-select>
+        <!-- Leave Type Selection with Live Balance & Gender Rules -->
+        <div class="bg-white p-4 rounded-2xl shadow-2xs border border-slate-200/80 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <label class="text-[10px] uppercase font-black text-slate-400 tracking-wider">
+              Select Leave Type <span class="text-red-500">*</span>
+            </label>
+            <span *ngIf="leaveSummary?.gender" class="text-[10px] font-semibold text-slate-400">
+              Gender: {{ leaveSummary.gender }}
+            </span>
+          </div>
+
+          <div *ngIf="!hasPaidLeaveEligible"
+            class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800 flex items-center gap-2">
+            <i class="pi pi-info-circle text-amber-600"></i>
+            <span>Paid leave balance is 0 or insufficient for {{ requestedDays }} day(s). Only Loss of Pay (LOP) is available.</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button *ngFor="let opt of leaveTypeDrp" type="button" (click)="selectLeaveType(opt.drpValue)"
+              [disabled]="opt.disabled && postType !== 'edit'"
+              class="px-3 py-2.5 rounded-xl text-xs font-bold transition-all border flex items-center justify-between"
+              [ngClass]="{
+                'bg-indigo-600 text-white border-indigo-600 shadow-sm cursor-pointer': leaveTypedata === opt.drpValue && !opt.disabled,
+                'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 cursor-pointer': leaveTypedata !== opt.drpValue && !opt.disabled,
+                'bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed': opt.disabled && postType !== 'edit'
+              }">
+              <span>{{ opt.drpOption }}</span>
+              <i *ngIf="leaveTypedata === opt.drpValue && !opt.disabled" class="pi pi-check-circle text-white text-xs"></i>
+              <span *ngIf="opt.disabled && postType !== 'edit'" class="text-[10px] font-semibold text-rose-500">Unavailable</span>
+            </button>
+          </div>
+
+          <p *ngIf="!leaveSummary?.gender" class="text-[10px] text-slate-400 m-0 px-0.5">
+            Note: Maternity / Paternity leave options appear automatically based on your Gender in Employee/Onboarding details.
+          </p>
+        </div>
+
+        <!-- Additional Details -->
+        <div class="bg-white p-4 rounded-2xl shadow-2xs border border-slate-200/80 flex flex-col gap-3.5">
+          <!-- Cc To -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[10px] uppercase font-black text-slate-400 tracking-wider px-0.5">CC Notification</label>
+            <p-select formControlName="ccTo" [options]="ccDrp" optionLabel="drpOption" [filter]="true"
+              filterBy="drpOption" placeholder="Search team member..." styleClass="w-full rounded-xl"
+              appendTo="body">
+              <ng-template pTemplate="selectedItem" let-selected>
+                <div *ngIf="selected" class="flex flex-col">
+                  <span
+                    class="text-[11px] font-black text-gray-800 uppercase tracking-tight">{{selected.drpOption.split('/')[0]}}</span>
+                </div>
+              </ng-template>
+              <ng-template pTemplate="item" let-option>
+                <div class="flex flex-col py-1">
+                  <span class="text-xs font-bold text-gray-800">{{option.drpOption.split('/')[0]}}</span>
+                  <span class="text-[10px] text-gray-400 font-medium italic">{{option.drpOption.split('/')[1]}}</span>
+                </div>
+              </ng-template>
+            </p-select>
+          </div>
+
+          <!-- Reason -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex justify-between items-center px-0.5">
+              <label class="text-[10px] uppercase font-black text-slate-400 tracking-wider">Reason for Leave <span
+                  class="text-red-500">*</span></label>
+              <span class="text-[10px] font-bold"
+                [ngClass]="(leaveForm.get('reason')?.value?.length || 0) < 12 ? 'text-orange-500' : 'text-emerald-600'">
+                {{leaveForm.get('reason')?.value?.length || 0}} / 200
+              </span>
             </div>
-
-            <!-- Reason -->
-            <div class="flex flex-col gap-2">
-              <div class="flex justify-between items-center px-1">
-                <label class="text-[10px] uppercase font-black text-gray-400 tracking-widest">Reason for Leave <span
-                    class="text-red-500">*</span></label>
-                <span class="text-[9px] font-bold"
-                  [ngClass]="(leaveForm.get('reason')?.value?.length || 0) < 12 ? 'text-orange-400' : 'text-green-400'">
-                  {{leaveForm.get('reason')?.value?.length || 0}} / 200
-                </span>
-              </div>
-              <textarea rows="4" formControlName="reason"
-                class="w-full rounded-xl border border-slate-200 bg-white p-3.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-none shadow-xs"
-                placeholder="Please describe the reason for your absence..."></textarea>
-              <div *ngIf="leaveForm.get('reason')?.touched">
-                <small class="text-red-500 text-[10px] font-bold px-1"
-                  *ngIf="leaveForm.get('reason')?.errors?.['required']">Reason is required</small>
-                <small class="text-orange-500 text-[10px] font-bold px-1"
-                  *ngIf="leaveForm.get('reason')?.errors?.['minlength']">Explain at least 12 characters</small>
-              </div>
+            <textarea rows="3" formControlName="reason"
+              class="w-full min-h-[84px] rounded-xl border border-slate-300 bg-white p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-y shadow-2xs"
+              placeholder="Please describe the reason for your absence (min 12 characters)..."></textarea>
+            <div *ngIf="leaveForm.get('reason')?.touched">
+              <small class="text-red-500 text-[10px] font-bold px-0.5"
+                *ngIf="leaveForm.get('reason')?.errors?.['required']">Reason is required</small>
+              <small class="text-orange-500 text-[10px] font-bold px-0.5"
+                *ngIf="leaveForm.get('reason')?.errors?.['minlength']">Explain at least 12 characters</small>
             </div>
           </div>
-        </form>
-
-        <!-- Sticky Footer -->
-        <div
-          class="absolute bottom-0 left-0 right-0 p-4 sm:p-6 bg-white/80 backdrop-blur-md border-t border-gray-100 flex justify-end gap-3 z-20">
-          <p-button [label]="postType === 'view' ? 'Close' : 'Cancel'" (click)="onDrawerHide()"
-            styleClass="p-button-text p-button-secondary font-bold text-xs"></p-button>
-          <p-button *ngIf="postType !== 'view'" label="Submit Request" icon="pi pi-check" (click)="onSubmit()"
-            [loading]="isLoading"
-            styleClass="rounded-xl px-8 py-3 btn-submit border-none shadow-lg transition-all text-sm font-bold">
-          </p-button>
         </div>
+      </form>
+    </ng-template>
+
+    <!-- Footer -->
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-3 w-full pt-2 border-t border-slate-100">
+        <p-button [label]="postType === 'view' ? 'Close' : 'Cancel'" (click)="onDrawerHide()"
+          styleClass="p-button-text p-button-secondary font-bold text-xs"></p-button>
+        <p-button *ngIf="postType !== 'view'" [label]="postType === 'edit' ? 'Update Request' : 'Submit Request'"
+          icon="pi pi-check" (click)="onSubmit()" [loading]="isLoading"
+          styleClass="rounded-xl px-6 py-2.5 btn-submit border-none shadow-md transition-all text-xs font-bold">
+        </p-button>
       </div>
     </ng-template>
   </p-drawer>

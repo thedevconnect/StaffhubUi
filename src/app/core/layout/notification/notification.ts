@@ -67,6 +67,8 @@ export class NotificationComponent implements OnInit, OnDestroy {
   pendingLeaves = signal<NotificationItem[]>([]);
   pendingTickets = signal<NotificationItem[]>([]);
   pendingAssets = signal<NotificationItem[]>([]);
+  teamPendingRequests = signal<NotificationItem[]>([]);
+  teamPendingLeaves = signal<NotificationItem[]>([]);
 
   ngOnInit(): void {
     this.updatePortalViewMode();
@@ -220,8 +222,24 @@ export class NotificationComponent implements OnInit, OnDestroy {
           this.pendingLeaves.set(res.data.pendingLeaves || []);
           this.pendingTickets.set(res.data.pendingTickets || []);
           this.pendingAssets.set(res.data.pendingAssets || []);
+          this.teamPendingRequests.set(res.data.teamPendingRequests || []);
+          this.teamPendingLeaves.set(res.data.teamPendingLeaves || []);
 
           const newCategories: NotificationCategory[] = [];
+
+          if (this.teamPendingRequests().length > 0) {
+            newCategories.push({
+              title: 'Team Pending Regularizations',
+              count: this.teamPendingRequests().length
+            });
+          }
+
+          if (this.teamPendingLeaves().length > 0) {
+            newCategories.push({
+              title: 'Team Pending Leaves',
+              count: this.teamPendingLeaves().length
+            });
+          }
 
           if (this.missingSwipes().length > 0) {
             newCategories.push({
@@ -264,7 +282,9 @@ export class NotificationComponent implements OnInit, OnDestroy {
             this.pendingRequests().length +
             this.pendingLeaves().length +
             this.pendingTickets().length +
-            this.pendingAssets().length;
+            this.pendingAssets().length +
+            this.teamPendingRequests().length +
+            this.teamPendingLeaves().length;
 
           if (!this.isInitialLoad && this.prevTotalCount !== null && total > this.prevTotalCount) {
             this.triggerNotificationAnimation();
@@ -298,6 +318,10 @@ export class NotificationComponent implements OnInit, OnDestroy {
       return this.pendingCompanies();
     } else if (title === 'Missing Swipes') {
       return this.missingSwipes();
+    } else if (title === 'Team Pending Regularizations') {
+      return this.teamPendingRequests();
+    } else if (title === 'Team Pending Leaves') {
+      return this.teamPendingLeaves();
     } else if (title.includes('Regularization')) {
       return this.pendingRequests();
     } else if (title.includes('Leave')) {
