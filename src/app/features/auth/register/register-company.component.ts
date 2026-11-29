@@ -1,7 +1,8 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService } from '../../../shared/services/user-service';
+import { AddressAutocompleteService, AddressSuggestion } from '../../../shared/services/address-autocomplete.service';
 import { MessageService } from 'primeng/api';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
@@ -33,10 +34,17 @@ import { DialogModule } from 'primeng/dialog';
   styleUrls: ['./register-company.component.scss'],
   providers: [MessageService]
 })
-export class RegisterCompanyComponent implements OnInit {
+export class RegisterCompanyComponent implements OnInit, OnDestroy {
 
   signupForm!: FormGroup;
   isProcess = false;
+
+  addressSuggestions: AddressSuggestion[] = [];
+  isSearchingAddress = false;
+  showAddressDropdown = false;
+  highlightedSuggestionIndex = -1;
+  private addressSearchTimer: any = null;
+  private addressAbortController: AbortController | null = null;
 
   industryOptions = [
     { label: 'IT & Software', value: 'IT & Software' },
@@ -53,9 +61,15 @@ export class RegisterCompanyComponent implements OnInit {
     private fb: FormBuilder,
     private router: Router,
     private userService: UserService,
+    private addressAutocomplete: AddressAutocompleteService,
     private messageService: MessageService,
     private cdr: ChangeDetectorRef
   ) { }
+
+  ngOnDestroy(): void {
+    if (this.addressSearchTimer) clearTimeout(this.addressSearchTimer);
+    if (this.addressAbortController) this.addressAbortController.abort();
+  }
 
   companyLogoPreview: string | null = null;
   showLogoViewModal = false;
@@ -272,21 +286,115 @@ export class RegisterCompanyComponent implements OnInit {
     }
   }
 
-  geocodeAddress() {
-    const address = this.signupForm.get('address')?.value;
-    if (!address || address.length < 5) return;
+  onAddressInput(event: Event): void {
+    const value = String((event.target as HTMLInputElement)?.value || '').trim();
+    this.highlightedSuggestionIndex = -1;
 
-    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}`)
-      .then(response => response.json())
-      .then(data => {
-        if (data && data.length > 0) {
-          const lat = parseFloat(data[0].lat);
-          const lon = parseFloat(data[0].lon);
+    // Clear stale coordinates if user edits address manually
+    this.signupForm.patchValue({ officeLatitude: '', officeLongitude: '' }, { emitEvent: false });
+
+    if (this.addressSearchTimer) clearTimeout(this.addressSearchTimer);
+    if (this.addressAbortController) {
+      this.addressAbortController.abort();
+      this.addressAbortController = null;
+    }
+
+    if (value.length < 3) {
+      this.addressSuggestions = [];
+      this.showAddressDropdown = false;
+      this.isSearchingAddress = false;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.isSearchingAddress = true;
+    this.showAddressDropdown = true;
+    this.cdr.markForCheck();
+
+    this.addressSearchTimer = setTimeout(async () => {
+      this.addressAbortController = new AbortController();
+      try {
+        const results = await this.addressAutocomplete.search(value, this.addressAbortController.signal);
+        this.addressSuggestions = results;
+        this.showAddressDropdown = true;
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          this.addressSuggestions = [];
+        }
+      } finally {
+        this.isSearchingAddress = false;
+        this.cdr.markForCheck();
+      }
+    }, 350);
+  }
+
+  onAddressFocus(): void {
+    if (this.addressSuggestions.length > 0) {
+      this.showAddressDropdown = true;
+      this.cdr.markForCheck();
+    }
+  }
+
+  onAddressBlur(): void {
+    setTimeout(() => {
+      this.showAddressDropdown = false;
+      this.cdr.markForCheck();
+      this.geocodeAddressIfNeeded();
+    }, 180);
+  }
+
+  onAddressKeydown(event: KeyboardEvent): void {
+    if (!this.showAddressDropdown || this.addressSuggestions.length === 0) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.highlightedSuggestionIndex = (this.highlightedSuggestionIndex + 1) % this.addressSuggestions.length;
+      this.cdr.markForCheck();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.highlightedSuggestionIndex =
+        (this.highlightedSuggestionIndex - 1 + this.addressSuggestions.length) % this.addressSuggestions.length;
+      this.cdr.markForCheck();
+    } else if (event.key === 'Enter' && this.highlightedSuggestionIndex >= 0) {
+      event.preventDefault();
+      this.selectAddressSuggestion(this.addressSuggestions[this.highlightedSuggestionIndex]);
+    } else if (event.key === 'Escape') {
+      this.showAddressDropdown = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  selectAddressSuggestion(suggestion: AddressSuggestion, event?: Event): void {
+    if (event) event.preventDefault();
+    const currentRadius = this.signupForm.get('allowedRadius')?.value || 200;
+    this.signupForm.patchValue({
+      address: suggestion.fullAddress,
+      officeLatitude: suggestion.latitude,
+      officeLongitude: suggestion.longitude,
+      allowedRadius: currentRadius
+    });
+    this.addressSuggestions = [];
+    this.showAddressDropdown = false;
+    this.highlightedSuggestionIndex = -1;
+    this.cdr.markForCheck();
+  }
+
+  geocodeAddressIfNeeded() {
+    const address = this.signupForm.get('address')?.value;
+    const existingLat = this.signupForm.get('officeLatitude')?.value;
+    const existingLng = this.signupForm.get('officeLongitude')?.value;
+    if (!address || address.length < 5 || (existingLat && existingLng)) return;
+
+    this.addressAutocomplete.search(address)
+      .then(results => {
+        if (results && results.length > 0) {
+          const currentRadius = this.signupForm.get('allowedRadius')?.value || 200;
           this.signupForm.patchValue({
-            officeLatitude: lat,
-            officeLongitude: lon,
-            allowedRadius: 100
+            officeLatitude: results[0].latitude,
+            officeLongitude: results[0].longitude,
+            allowedRadius: currentRadius
           });
+          this.cdr.markForCheck();
         }
       })
       .catch(() => { });

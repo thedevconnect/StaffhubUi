@@ -79,14 +79,37 @@
             </div>
 
             <!-- Address -->
-            <div class="col-span-1 md:col-span-2">
+            <div class="col-span-1 md:col-span-2 relative">
               <div class="flex flex-col gap-2">
                 <label for="address" class="text-sm font-medium text-gray-700">
                   Office Address <span class="text-red-500">*</span>
                 </label>
-                <input pInputText id="address" formControlName="address" class="w-full p-2 border rounded-md"
+                <input pInputText id="address" formControlName="address" autocomplete="off"
+                  (input)="onOfficeAddressInput($event)" (blur)="onOfficeAddressBlur()"
+                  class="w-full p-2 border rounded-md"
                   [ngClass]="{'border-red-500': f['address'].invalid && (f['address'].dirty || f['address'].touched)}"
-                  placeholder="Enter complete office address" />
+                  placeholder="Type office address to see suggestions..." />
+                <div *ngIf="showAddressDropdown"
+                  class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden max-h-60 overflow-y-auto">
+                  <div *ngIf="isSearchingAddress" class="px-3.5 py-2.5 text-xs text-slate-500 flex items-center gap-2">
+                    <i class="pi pi-spin pi-spinner text-indigo-600"></i>
+                    <span>Searching addresses...</span>
+                  </div>
+                  <ng-container *ngIf="!isSearchingAddress">
+                    <button type="button" *ngFor="let item of addressSuggestions"
+                      (mousedown)="selectOfficeAddressSuggestion(item, $event)"
+                      class="w-full text-left px-3.5 py-2.5 flex items-start gap-2.5 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 cursor-pointer">
+                      <i class="pi pi-map-marker text-indigo-600 text-xs mt-1"></i>
+                      <span class="min-w-0 flex-1">
+                        <span class="block text-xs font-bold text-slate-800 truncate">{{ item.primaryText }}</span>
+                        <span *ngIf="item.secondaryText" class="block text-[11px] text-slate-500 truncate">{{ item.secondaryText }}</span>
+                      </span>
+                    </button>
+                    <div *ngIf="addressSuggestions.length === 0" class="px-3.5 py-2.5 text-xs text-slate-400">
+                      No matching places found.
+                    </div>
+                  </ng-container>
+                </div>
                 <small class="text-red-500"
                   *ngIf="f['address'].invalid && (f['address'].dirty || f['address'].touched)">
                   Office Address is required

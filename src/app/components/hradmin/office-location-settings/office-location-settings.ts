@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, OnDestroy, ChangeDetectorRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -9,6 +9,7 @@ import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { MessageService } from 'primeng/api';
 import { UserService } from '../../../shared/services/user-service';
 import { EmployeeManagementService } from '../../../shared/services/employee-management.service';
+import { AddressAutocompleteService, AddressSuggestion } from '../../../shared/services/address-autocomplete.service';
 import { Employee } from '../../../shared/services/models/employee.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TabsModule } from 'primeng/tabs';
@@ -67,8 +68,16 @@ export interface ExemptionRule {
   templateUrl: './office-location-settings.html',
   styleUrl: './office-location-settings.scss'
 })
-export class OfficeLocationSettings implements OnInit {
+export class OfficeLocationSettings implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly addressAutocomplete = inject(AddressAutocompleteService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  addressSuggestions: AddressSuggestion[] = [];
+  isSearchingAddress = false;
+  showAddressDropdown = false;
+  private addressSearchTimer: any = null;
+  private addressAbortController: AbortController | null = null;
 
   breadcrumbItems: any[] = [
     { label: 'HR Administration', icon: 'pi pi-home', routerLink: '/hradmin' },
@@ -290,6 +299,67 @@ export class OfficeLocationSettings implements OnInit {
     this.loadLocationSettings();
     this.loadEmployees();
     this.loadExemptionRules();
+  }
+
+  ngOnDestroy(): void {
+    if (this.addressSearchTimer) clearTimeout(this.addressSearchTimer);
+    if (this.addressAbortController) this.addressAbortController.abort();
+  }
+
+  onOfficeAddressInput(event: Event): void {
+    const value = String((event.target as HTMLInputElement)?.value || '').trim();
+    if (this.addressSearchTimer) clearTimeout(this.addressSearchTimer);
+    if (this.addressAbortController) {
+      this.addressAbortController.abort();
+      this.addressAbortController = null;
+    }
+
+    if (value.length < 3) {
+      this.addressSuggestions = [];
+      this.showAddressDropdown = false;
+      this.isSearchingAddress = false;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.isSearchingAddress = true;
+    this.showAddressDropdown = true;
+    this.cdr.markForCheck();
+
+    this.addressSearchTimer = setTimeout(async () => {
+      this.addressAbortController = new AbortController();
+      try {
+        this.addressSuggestions = await this.addressAutocomplete.search(value, this.addressAbortController.signal);
+        this.showAddressDropdown = true;
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          this.addressSuggestions = [];
+        }
+      } finally {
+        this.isSearchingAddress = false;
+        this.cdr.markForCheck();
+      }
+    }, 350);
+  }
+
+  onOfficeAddressBlur(): void {
+    setTimeout(() => {
+      this.showAddressDropdown = false;
+      this.cdr.markForCheck();
+    }, 180);
+  }
+
+  selectOfficeAddressSuggestion(item: AddressSuggestion, event?: Event): void {
+    if (event) event.preventDefault();
+    this.locationForm.patchValue({
+      address: item.fullAddress,
+      officeLatitude: item.latitude,
+      officeLongitude: item.longitude,
+    });
+    this.locationForm.markAsDirty();
+    this.addressSuggestions = [];
+    this.showAddressDropdown = false;
+    this.cdr.markForCheck();
   }
 
   get f() {
