@@ -10,7 +10,15 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { AttendanceService } from '../../../shared/services/attendance.service';
 import { LeaveService, LeaveRequest } from '../../../shared/services/leave.service';
+import { MonthlyAttendanceService } from '../../../shared/services/monthly-attendance.service';
 import { EmployeeManagementService } from '../../../shared/services/employee-management.service';
+import {
+  toLocalYmd,
+  isApprovedStatus,
+  isPendingStatus,
+  isDateInLeaveRange,
+  getLeaveBadgeCode
+} from '../../../shared/utils/attendance-display.utils';
 import { MessageService } from 'primeng/api';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -35,6 +43,16 @@ export class HRMonthlyAttendanceCalendar implements OnInit {
   currentDate = new Date();
   monthYearString = signal<string>('');
   calendarDays = signal<any[]>([]);
+  monthSummary = signal<any>({
+    present: 0,
+    regularized: 0,
+    paidLeaves: 0,
+    halfDays: 0,
+    lop: 0,
+    weeklyOffs: 0,
+    absent: 0,
+    paidDays: 0
+  });
   
   employees = signal<Employee[]>([]);
   selectedEmployeeId = signal<string | null>(null);
@@ -59,6 +77,7 @@ export class HRMonthlyAttendanceCalendar implements OnInit {
   constructor(
     private readonly attendanceService: AttendanceService,
     private readonly leaveService: LeaveService,
+    private readonly monthlyService: MonthlyAttendanceService,
     private readonly employeeService: EmployeeManagementService,
     private readonly messageService: MessageService,
     private readonly cdr: ChangeDetectorRef
@@ -178,62 +197,65 @@ export class HRMonthlyAttendanceCalendar implements OnInit {
       return;
     }
 
+    const year = this.currentDate.getFullYear();
+    const month = this.currentDate.getMonth() + 1;
+    const now = new Date();
+    const isFutureMonth = year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth() + 1);
+
     forkJoin({
       attendance: this.attendanceService.getEmployeeHistory(empId).pipe(catchError(() => of({ success: true, data: [] }))),
-      leaves: this.leaveService.getLeaves().pipe(catchError(() => of({ success: true, data: [] })))
+      leaves: this.leaveService.getLeaves().pipe(catchError(() => of({ success: true, data: [] }))),
+      regularizations: this.attendanceService.getCompanyRegularizations(1, 500, 'All').pipe(catchError(() => of({ success: true, data: [] }))),
+      shortLeaves: this.leaveService.getShortLeaves(empId).pipe(catchError(() => of({ success: true, data: [] }))),
+      holidays: this.attendanceService.getHolidays(1, 100).pipe(catchError(() => of({ success: true, data: [] }))),
+      monthly: !isFutureMonth
+        ? this.monthlyService.createMonthlyAttendance(month, year, Number(empId)).pipe(catchError(() => of(null)))
+        : of(null)
     }).subscribe({
-      next: ({ attendance, leaves }: any) => {
-        let records: any[] = [];
-        if (attendance.success && Array.isArray(attendance.data)) {
-          records = attendance.data;
-        }
-
-        let leaveRecords: LeaveRequest[] = [];
-        if (leaves.success && Array.isArray(leaves.data)) {
-          leaveRecords = leaves.data.filter((l: any) => String(l.employee_id) === String(empId));
-        }
+      next: ({ attendance, leaves, regularizations, shortLeaves, holidays, monthly }: any) => {
+        const records: any[] = attendance?.success && Array.isArray(attendance.data) ? attendance.data : [];
+        const leaveRecords: LeaveRequest[] = leaves?.success && Array.isArray(leaves.data)
+          ? leaves.data.filter((l: any) => String(l.employee_id) === String(empId))
+          : [];
+        const regRecords: any[] = regularizations?.success && Array.isArray(regularizations.data)
+          ? regularizations.data.filter((r: any) => String(r.employee_id) === String(empId))
+          : [];
+        const shortLeaveRecords: any[] = shortLeaves?.success && Array.isArray(shortLeaves.data) ? shortLeaves.data : [];
+        const holidayList: any[] = Array.isArray(holidays?.data) ? holidays.data : (Array.isArray(holidays) ? holidays : []);
 
         const updatedDays = this.calendarDays().map(day => {
           if (!day.dayNum) return day;
 
-          let dayLeave: LeaveRequest | null = null;
-          for (const lr of leaveRecords) {
-            if (lr.status === 'APPROVED' || lr.status === 'Approved') {
-              const start = new Date(lr.start_date);
-              start.setHours(0, 0, 0, 0);
-              const end = new Date(lr.end_date);
-              end.setHours(23, 59, 59, 999);
-              const current = new Date(day.dateString);
-              current.setHours(12, 0, 0, 0);
+          const dayReg = regRecords.find((reg: any) => {
+            if (!isApprovedStatus(reg.status) && !isPendingStatus(reg.status)) return false;
+            const dStr = toLocalYmd(reg.attendance_date || reg.attendanceDate);
+            return dStr === day.dateString;
+          }) || null;
 
-              if (current >= start && current <= end) {
-                dayLeave = lr;
-                break;
-              }
-            }
-          }
+          const dayLeave = leaveRecords.find((lr: LeaveRequest) =>
+            isApprovedStatus(lr.status) && isDateInLeaveRange(day.dateString, lr.start_date, lr.end_date)
+          ) || null;
 
-          const dayRecords = records.filter((r: any) => {
-            if (!r.attendance_date) return false;
-            let localDateString = r.attendance_date;
-            if (r.attendance_date.includes('T')) {
-              const d = new Date(r.attendance_date);
-              const yyyy = d.getFullYear();
-              const mm = String(d.getMonth() + 1).padStart(2, '0');
-              const dd = String(d.getDate()).padStart(2, '0');
-              localDateString = `${yyyy}-${mm}-${dd}`;
-            }
-            return localDateString === day.dateString;
-          });
+          const dayShortLeave = shortLeaveRecords.find((sl: any) =>
+            isApprovedStatus(sl.status || sl.Status) && toLocalYmd(sl.leave_date || sl.date || sl.LeaveDate) === day.dateString
+          ) || null;
+
+          const dayHoliday = holidayList.find((h: any) =>
+            toLocalYmd(h.date || h.holiday_date || h.holidayDate) === day.dateString
+          ) || null;
+
+          const dayRecords = records.filter((r: any) => toLocalYmd(r.attendance_date) === day.dateString);
 
           day.records = dayRecords;
           day.primaryRecordId = dayRecords.length > 0 ? dayRecords[dayRecords.length - 1].id : null;
+          day.approvalBadge = '';
+          day.shortLeaveBadge = dayShortLeave ? `2h SL (${dayShortLeave.session})` : '';
 
           if (dayRecords.length > 0) {
-            const firstRecord = dayRecords[dayRecords.length - 1]; 
-            const lastRecord = dayRecords[0]; 
+            const firstRecord = dayRecords[dayRecords.length - 1];
+            const lastRecord = dayRecords[0];
+            const status = String(firstRecord.attendance_status || 'PRESENT').toUpperCase();
 
-            const status = firstRecord.attendance_status || 'PRESENT';
             day.swipeIn = this.formatTime(firstRecord.swipe_in);
             day.swipeOut = this.formatTime(lastRecord.swipe_out);
             day.rawStatus = status;
@@ -241,28 +263,34 @@ export class HRMonthlyAttendanceCalendar implements OnInit {
             day.rawSwipeOut = lastRecord.swipe_out;
             day.notes = firstRecord.notes;
 
-            let totalMins = 0;
-            dayRecords.forEach((r: any) => {
-              totalMins += r.total_work_minutes || 0;
-            });
+            const totalMins = dayRecords.reduce((sum: number, r: any) => sum + (Number(r.total_work_minutes) || 0), 0);
+            day.totalTime = totalMins > 0 ? `${Math.floor(totalMins / 60)}h ${totalMins % 60}m` : '-';
 
-            if (totalMins > 0) {
-              const hrs = Math.floor(totalMins / 60);
-              const mins = totalMins % 60;
-              day.totalTime = `${hrs}h ${mins}m`;
-            } else {
-              day.totalTime = '-';
-            }
-
-            if (status === 'PRESENT') {
+            if (isApprovedStatus(dayReg?.status) || status === 'REGULARIZED' || status === 'RG' || firstRecord.is_regularized) {
+              day.type = 'RG';
+              day.colorClass = 'bg-teal-600 text-white';
+              day.rawStatus = 'PRESENT';
+              day.approvalBadge = dayReg?.correction_type || firstRecord.correction_type || 'Regularized';
+            } else if (dayLeave || status === 'ON_LEAVE' || status === 'LEAVE') {
+              const code = dayLeave
+                ? getLeaveBadgeCode(dayLeave.leave_type, dayLeave.session, dayLeave.start_date, dayLeave.end_date)
+                : (firstRecord.leave_code || getLeaveBadgeCode(firstRecord.leave_type, firstRecord.leave_session) || 'L');
+              day.type = code;
+              day.colorClass = code === 'LOP' ? 'bg-orange-500 text-white' : 'bg-indigo-500 text-white';
+              day.rawStatus = status === 'HALF_DAY' ? 'HALF_DAY' : 'ON_LEAVE';
+              day.approvalBadge = dayLeave?.leave_type || firstRecord.leave_type || 'Approved Leave';
+            } else if (status === 'HALF_DAY' || status === 'HALF DAY') {
+              day.type = 'HD';
+              day.colorClass = 'bg-amber-500 text-white';
+            } else if (status === 'PRESENT') {
               day.type = 'P';
               day.colorClass = 'bg-emerald-500 text-white';
             } else if (status === 'ABSENT') {
               day.type = 'A';
               day.colorClass = 'bg-rose-500 text-white';
-            } else if (status === 'HALF_DAY') {
-              day.type = 'HD';
-              day.colorClass = 'bg-amber-500 text-white';
+            } else if (status === 'HOLIDAY') {
+              day.type = 'H';
+              day.colorClass = 'bg-sky-500 text-white';
             } else if (status === 'WO' || status === 'WEEKLY_OFF') {
               day.type = 'WO';
               day.colorClass = 'bg-slate-400 text-white';
@@ -271,28 +299,42 @@ export class HRMonthlyAttendanceCalendar implements OnInit {
               day.colorClass = 'bg-blue-500 text-white';
             }
           } else {
-            const dayDate = new Date(day.dateString);
+            const dayDate = new Date(`${day.dateString}T00:00:00`);
+            const todayZero = new Date();
+            todayZero.setHours(0, 0, 0, 0);
             const isSunday = dayDate.getDay() === 0;
 
-            if (isSunday) {
+            if (isApprovedStatus(dayReg?.status)) {
+              day.type = 'RG';
+              day.colorClass = 'bg-teal-600 text-white';
+              day.rawStatus = 'PRESENT';
+              day.approvalBadge = dayReg.correction_type || 'Regularized';
+              day.swipeIn = this.formatTime(dayReg.checkIn || dayReg.check_in);
+              day.swipeOut = this.formatTime(dayReg.checkOut || dayReg.check_out);
+            } else if (dayLeave) {
+              const code = getLeaveBadgeCode(dayLeave.leave_type, dayLeave.session, dayLeave.start_date, dayLeave.end_date);
+              day.type = code;
+              day.colorClass = code === 'LOP' ? 'bg-orange-500 text-white' : 'bg-indigo-500 text-white';
+              day.rawStatus = 'ON_LEAVE';
+              day.approvalBadge = dayLeave.leave_type;
+            } else if (dayHoliday) {
+              day.type = 'H';
+              day.colorClass = 'bg-sky-500 text-white';
+              day.rawStatus = 'HOLIDAY';
+              day.approvalBadge = dayHoliday.holiday_name || dayHoliday.title || 'Holiday';
+            } else if (isSunday) {
               day.type = 'WO';
               day.colorClass = 'bg-slate-400 text-white';
               day.rawStatus = 'WO';
-            } else if (dayDate < new Date(new Date().setHours(0, 0, 0, 0))) {
-              if (dayLeave) {
-                const code = dayLeave.leave_type;
-                if (code === 'Casual Leave') day.type = 'CL';
-                else if (code === 'Sick Leave') day.type = 'SL';
-                else if (code === 'Earned Leave') day.type = 'EL';
-                else if (code === 'LOP' || code.includes('Loss of Pay')) day.type = 'LOP';
-                else day.type = 'L';
-                day.colorClass = 'bg-indigo-500 text-white';
-                day.rawStatus = 'ON_LEAVE';
-              } else {
-                day.type = 'A';
-                day.colorClass = 'bg-rose-500 text-white';
-                day.rawStatus = 'ABSENT';
-              }
+            } else if (dayReg && isPendingStatus(dayReg.status)) {
+              day.type = 'RG*';
+              day.colorClass = 'bg-amber-500 text-white';
+              day.rawStatus = 'ABSENT';
+              day.approvalBadge = 'Reg Pending';
+            } else if (dayDate <= todayZero) {
+              day.type = 'A';
+              day.colorClass = 'bg-rose-500 text-white';
+              day.rawStatus = 'ABSENT';
             } else {
               day.rawStatus = 'PRESENT';
             }
@@ -301,8 +343,41 @@ export class HRMonthlyAttendanceCalendar implements OnInit {
         });
 
         this.calendarDays.set(updatedDays);
+        this.computeMonthSummary(updatedDays, monthly?.data?.summary);
         this.cdr.detectChanges();
       }
+    });
+  }
+
+  private computeMonthSummary(days: any[], backendSummary?: any): void {
+    const valid = days.filter(d => d.dayNum);
+    const regularized = valid.filter(d => d.type === 'RG').length;
+    const present = valid.filter(d => d.type === 'P').length + regularized;
+    const paidLeaveTypes = ['CL', 'EL', 'SL', 'ML', 'PTL', 'PL', 'L'];
+    const halfPaidTypes = ['CL/2', 'EL/2', 'SL/2'];
+    const paidLeaves =
+      valid.filter(d => paidLeaveTypes.includes(d.type)).length +
+      valid.filter(d => halfPaidTypes.includes(d.type)).length * 0.5;
+    const halfDays = valid.filter(d => ['HD', 'CL/2', 'EL/2', 'SL/2'].includes(d.type)).length;
+    const lop = valid.filter(d => d.type === 'LOP').length;
+    const weeklyOffs = valid.filter(d => d.type === 'WO').length;
+    const holidays = valid.filter(d => d.type === 'H').length;
+    const absent = valid.filter(d => d.type === 'A').length;
+    const paidDays =
+      backendSummary?.['Paid Days'] !== undefined
+        ? backendSummary['Paid Days']
+        : present + paidLeaves + weeklyOffs + holidays + valid.filter(d => d.type === 'HD').length * 0.5;
+
+    this.monthSummary.set({
+      present,
+      regularized,
+      paidLeaves,
+      halfDays,
+      lop,
+      weeklyOffs,
+      holidays,
+      absent,
+      paidDays
     });
   }
 

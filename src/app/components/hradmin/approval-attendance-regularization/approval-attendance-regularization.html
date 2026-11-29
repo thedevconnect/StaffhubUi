@@ -57,6 +57,11 @@
       <div>
         <p class="font-bold text-slate-800 leading-tight">{{ item.employeeName }}</p>
         <p class="text-[10px] text-slate-400 font-semibold">{{ item.department }}</p>
+        <span *ngIf="item.reportingManagerAvailable === false"
+          class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700">
+          <i class="pi pi-shield text-[9px]"></i>
+          HR Fallback: {{ item.managerUnavailableReason || 'No Manager' }}
+        </span>
       </div>
     </div>
   </ng-template>

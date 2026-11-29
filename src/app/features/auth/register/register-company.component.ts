@@ -148,8 +148,15 @@ export class RegisterCompanyComponent implements OnInit {
     const formVal = this.signupForm.value;
     const payload = {
       ...formVal,
-      email: formVal.email || formVal.companyEmail,
-      mobile: formVal.mobile || formVal.companyPhone,
+      companyName: String(formVal.companyName || '').trim(),
+      shortName: String(formVal.shortName || '').trim(),
+      companyEmail: String(formVal.companyEmail || '').trim(),
+      companyPhone: String(formVal.companyPhone || '').trim(),
+      address: String(formVal.address || '').trim(),
+      fullName: String(formVal.fullName || '').trim(),
+      username: String(formVal.username || '').trim(),
+      email: String(formVal.email || formVal.companyEmail || '').trim(),
+      mobile: String(formVal.mobile || formVal.companyPhone || '').trim(),
       company_logo: this.companyLogoPreview || formVal.companyLogo
     };
     if (payload.industry === 'Other') {
@@ -222,15 +229,17 @@ export class RegisterCompanyComponent implements OnInit {
   getCurrentLocation() {
     if (navigator.geolocation) {
       this.isLocating = true;
+      this.cdr.markForCheck();
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const lat = position.coords.latitude;
           const lon = position.coords.longitude;
+          const currentRadius = this.signupForm.get('allowedRadius')?.value || 200;
 
           this.signupForm.patchValue({
             officeLatitude: lat,
             officeLongitude: lon,
-            allowedRadius: 100
+            allowedRadius: currentRadius
           });
 
           fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
@@ -241,18 +250,22 @@ export class RegisterCompanyComponent implements OnInit {
                 this.signupForm.patchValue({ address: data.display_name });
                 this.messageService.add({ severity: 'success', summary: 'Location Captured', detail: `Address and GPS coordinates (${lat.toFixed(4)}, ${lon.toFixed(4)}) captured.` });
               } else {
-                this.messageService.add({ severity: 'warn', summary: 'Location Warning', detail: 'Could not resolve address name.' });
+                this.messageService.add({ severity: 'warn', summary: 'GPS Captured', detail: `Coordinates (${lat.toFixed(4)}, ${lon.toFixed(4)}) captured. Please enter address manually.` });
               }
+              this.cdr.markForCheck();
             })
-            .catch(err => {
+            .catch(() => {
               this.isLocating = false;
-              this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch address.' });
+              this.messageService.add({ severity: 'warn', summary: 'GPS Captured', detail: `Coordinates (${lat.toFixed(4)}, ${lon.toFixed(4)}) captured. Please enter address manually.` });
+              this.cdr.markForCheck();
             });
         },
-        (error) => {
+        () => {
           this.isLocating = false;
           this.messageService.add({ severity: 'error', summary: 'Location Error', detail: 'Permission denied or unable to retrieve location.' });
-        }
+          this.cdr.markForCheck();
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     } else {
       this.messageService.add({ severity: 'error', summary: 'Not Supported', detail: 'Geolocation is not supported by this browser.' });

@@ -86,6 +86,7 @@ export class LeaveApproval implements OnInit {
 
   tabs = [
     { label: 'Pending', value: 'Pending', icon: 'pi pi-clock' },
+    { label: 'HR Fallback (No Mgr)', value: 'HR_FALLBACK', icon: 'pi pi-shield' },
     { label: 'Approved', value: 'Approved', icon: 'pi pi-check-circle' },
     { label: 'Rejected', value: 'Rejected', icon: 'pi pi-times-circle' },
     { label: 'Processed', value: 'Processed', icon: 'pi pi-history' },
@@ -103,6 +104,9 @@ export class LeaveApproval implements OnInit {
       if (this.activeTab === 'All') return true;
       if (this.activeTab === 'Pending') {
         return statusUpper === 'PENDING';
+      }
+      if (this.activeTab === 'HR_FALLBACK') {
+        return statusUpper === 'PENDING' && req.raw?.reporting_manager_available === false;
       }
       if (this.activeTab === 'Approved') {
         return statusUpper === 'APPROVED' || statusUpper === 'APPROVE';

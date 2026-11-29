@@ -88,13 +88,21 @@
 
       <!-- Leaflet Map Container for Geo-Attendance with @defer -->
       @defer (on idle) {
-        <div class="w-full mt-4 border border-slate-200 rounded-lg overflow-hidden relative" style="height: 200px;">
-          <div id="attendance-map" class="w-full h-full z-0"></div>
-          <button (click)="refreshMapLocation()"
-            class="absolute top-2 right-2 z-10 bg-white p-2 rounded-full shadow-md text-slate-600 hover:text-blue-600 focus:outline-none transition-colors"
-            title="Refresh My Location">
-            <i class="pi pi-compass" [ngClass]="{'pi-spin': isRefreshingLocation}"></i>
-          </button>
+        <div class="w-full mt-4 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 px-1">
+            <span class="inline-flex items-center gap-1.5">
+              <i class="pi pi-map-marker text-blue-600"></i>
+              {{ locationModeLabel() }}
+            </span>
+          </div>
+          <div class="w-full border border-slate-200 rounded-lg overflow-hidden relative" style="height: 200px;">
+            <div id="attendance-map" class="w-full h-full z-0"></div>
+            <button (click)="refreshMapLocation()"
+              class="absolute top-2 right-2 z-10 bg-white p-2 rounded-full shadow-md text-slate-600 hover:text-blue-600 focus:outline-none transition-colors"
+              title="Refresh My Location">
+              <i class="pi pi-compass" [ngClass]="{'pi-spin': isRefreshingLocation}"></i>
+            </button>
+          </div>
         </div>
       } @placeholder {
         <div class="w-full mt-4 border border-slate-200 rounded-lg h-[200px] flex items-center justify-center bg-slate-50 text-xs text-slate-400 font-medium">

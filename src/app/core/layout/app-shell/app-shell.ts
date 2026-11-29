@@ -71,13 +71,14 @@ export class AppShell implements OnInit {
   ngOnInit(): void {
     this.fetchUserSidebar();
     if (this.authService.isAuthenticated()) {
-      this.userProfileService.getUserProfile().subscribe({ error: () => {} });
+      this.userProfileService.getUserProfile().subscribe({ error: () => { } });
       this.employeeManagementService.getMyTeam().subscribe({
         next: (res) => {
-          this.isReportingManager.set(!!res?.isReportingManager);
+          const directCount = Number(res?.directReporteesCount ?? (Array.isArray(res?.data) ? res.data.length : 0));
+          this.isReportingManager.set(directCount > 0);
           this.fetchUserSidebar();
         },
-        error: () => {}
+        error: () => { }
       });
     }
   }

@@ -37,6 +37,42 @@
       </div>
     </ng-template>
 
+    <!-- Keka-style Summary Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 mb-4">
+      <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold uppercase text-emerald-700">Present</div>
+        <div class="text-base font-black text-emerald-800">{{ monthSummary().present }}</div>
+      </div>
+      <div class="rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold uppercase text-teal-700">Regularized</div>
+        <div class="text-base font-black text-teal-800">{{ monthSummary().regularized }}</div>
+      </div>
+      <div class="rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold uppercase text-indigo-700">Paid Leaves</div>
+        <div class="text-base font-black text-indigo-800">{{ monthSummary().paidLeaves }}</div>
+      </div>
+      <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold uppercase text-amber-700">Half Day</div>
+        <div class="text-base font-black text-amber-800">{{ monthSummary().halfDays }}</div>
+      </div>
+      <div class="rounded-lg border border-orange-200 bg-orange-50/70 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold uppercase text-orange-700">LOP</div>
+        <div class="text-base font-black text-orange-800">{{ monthSummary().lop }}</div>
+      </div>
+      <div class="rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold uppercase text-rose-700">Absent</div>
+        <div class="text-base font-black text-rose-800">{{ monthSummary().absent }}</div>
+      </div>
+      <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold uppercase text-slate-600">Weekly Off</div>
+        <div class="text-base font-black text-slate-700">{{ monthSummary().weeklyOffs }}</div>
+      </div>
+      <div class="rounded-lg border border-blue-300 bg-blue-600 px-3 py-2 text-center shadow-xs">
+        <div class="text-[10px] font-bold uppercase text-blue-100">Paid Days</div>
+        <div class="text-base font-black text-white">{{ monthSummary().paidDays }}</div>
+      </div>
+    </div>
+
     <!-- Grid Calendar -->
     <div class="overflow-x-auto pb-4">
       <div class="min-w-[600px]">
@@ -50,15 +86,25 @@
             class="border rounded-lg p-3 min-h-[80px] flex flex-col justify-between transition cursor-pointer relative"
             [ngClass]="item.dayNum ? 'border-slate-100 hover:bg-slate-50 bg-white hover:border-indigo-300' : 'bg-transparent border-transparent'">
             <ng-container *ngIf="item.dayNum">
-              <span class="text-slate-500 text-sm font-semibold">{{ item.dayNum }}</span>
-              <div class="flex flex-col items-end justify-end mt-auto gap-1">
-                <span *ngIf="item.totalTime && item.totalTime !== '-'"
-                  class="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                  {{ item.totalTime }}
-                </span>
+              <div class="flex items-center justify-between w-full">
+                <span class="text-slate-500 text-sm font-semibold">{{ item.dayNum }}</span>
                 <span *ngIf="item.type" class="text-[10px] font-bold px-1.5 py-0.5 rounded uppercase"
                   [ngClass]="item.colorClass">
                   {{ item.type }}
+                </span>
+              </div>
+              <div class="flex flex-col items-end justify-end mt-auto gap-1 w-full">
+                <span *ngIf="item.approvalBadge"
+                  class="text-[9px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 truncate max-w-full">
+                  {{ item.approvalBadge }}
+                </span>
+                <span *ngIf="item.shortLeaveBadge"
+                  class="text-[9px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100 truncate max-w-full">
+                  {{ item.shortLeaveBadge }}
+                </span>
+                <span *ngIf="item.totalTime && item.totalTime !== '-'"
+                  class="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                  {{ item.totalTime }}
                 </span>
               </div>
             </ng-container>
@@ -89,8 +135,18 @@
       </div>
       <div class="flex items-center gap-1.5">
         <span
+          class="h-3.5 w-3.5 rounded bg-teal-600 flex items-center justify-center text-[8px] text-white font-bold">RG</span>
+        <span class="text-slate-600">Regularized</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span
           class="h-3.5 w-3.5 rounded bg-indigo-500 flex items-center justify-center text-[8px] text-white font-bold">L</span>
-        <span class="text-slate-600">Leave (CL, EL, SL, LOP)</span>
+        <span class="text-slate-600">Paid Leave (CL, EL, SL, ML, PTL, PL)</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span
+          class="h-3.5 w-3.5 rounded bg-orange-500 flex items-center justify-center text-[8px] text-white font-bold">LOP</span>
+        <span class="text-slate-600">Loss of Pay</span>
       </div>
     </div>
   </p-card>

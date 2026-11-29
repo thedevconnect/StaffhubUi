@@ -254,9 +254,31 @@ export class EmpMonthlyCalendar implements OnInit {
           status = '-';
           colorClass = 'bg-slate-50 text-slate-400 border-slate-200';
         } else if (record) {
-          status = record.attendance_status === 'PRESENT' ? 'P' : (record.attendance_status === 'ON_LEAVE' ? 'L' : 'P');
-          if (status === 'P') colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-          if (status === 'L') colorClass = 'bg-amber-50 text-amber-700 border-amber-200';
+          const rawSt = String(record.attendance_status || '').toUpperCase();
+          if (record.is_regularized || rawSt === 'REGULARIZED' || rawSt === 'RG') {
+            status = 'RG';
+            colorClass = 'bg-teal-50 text-teal-700 border-teal-200';
+          } else if (rawSt === 'ON_LEAVE' || rawSt === 'LEAVE' || record.is_approved_leave) {
+            status = record.leave_code || 'L';
+            colorClass = status === 'LOP' || status === 'LWP'
+              ? 'bg-orange-50 text-orange-700 border-orange-200'
+              : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+          } else if (rawSt === 'HALF_DAY') {
+            status = record.leave_code || 'HD';
+            colorClass = 'bg-amber-50 text-amber-700 border-amber-200';
+          } else if (rawSt === 'ABSENT') {
+            status = 'A';
+            colorClass = 'bg-rose-50 text-rose-700 border-rose-200';
+          } else if (rawSt === 'HOLIDAY') {
+            status = 'H';
+            colorClass = 'bg-sky-50 text-sky-700 border-sky-200';
+          } else if (rawSt === 'WEEKLY_OFF' || rawSt === 'WO') {
+            status = 'WO';
+            colorClass = 'bg-slate-50 text-slate-400 border-slate-200';
+          } else {
+            status = 'P';
+            colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          }
 
           swipeInTime = record.swipe_in ? formatLocalTime(record.swipe_in) : null;
           swipeOutTime = record.swipe_out ? formatLocalTime(record.swipe_out) : null;

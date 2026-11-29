@@ -36,6 +36,42 @@
 
 
 
+  <!-- Keka-style Monthly Attendance & Leave Summary Strip -->
+  <div *ngIf="selectedEmployee() && monthlySummary()" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-center">
+      <div class="text-[10px] font-bold uppercase text-emerald-700">Present Days</div>
+      <div class="text-lg font-black text-emerald-800">{{ monthlySummary().Present || 0 }}</div>
+    </div>
+    <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-3 text-center">
+      <div class="text-[10px] font-bold uppercase text-teal-700">Regularized</div>
+      <div class="text-lg font-black text-teal-800">{{ regularizedCount }}</div>
+    </div>
+    <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-center">
+      <div class="text-[10px] font-bold uppercase text-indigo-700">Paid Leaves</div>
+      <div class="text-lg font-black text-indigo-800">{{ paidLeaveCount }}</div>
+    </div>
+    <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-center">
+      <div class="text-[10px] font-bold uppercase text-amber-700">Half Day</div>
+      <div class="text-lg font-black text-amber-800">{{ monthlySummary()['Half Day'] || 0 }}</div>
+    </div>
+    <div class="rounded-xl border border-orange-200 bg-orange-50/70 p-3 text-center">
+      <div class="text-[10px] font-bold uppercase text-orange-700">LOP (Unpaid)</div>
+      <div class="text-lg font-black text-orange-800">{{ monthlySummary().LWP || 0 }}</div>
+    </div>
+    <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-center">
+      <div class="text-[10px] font-bold uppercase text-rose-700">Absent</div>
+      <div class="text-lg font-black text-rose-800">{{ monthlySummary().Absent || 0 }}</div>
+    </div>
+    <div class="rounded-xl border border-slate-200 bg-white p-3 text-center">
+      <div class="text-[10px] font-bold uppercase text-slate-600">Weekly Off</div>
+      <div class="text-lg font-black text-slate-700">{{ monthlySummary()['Weekly Off'] || 0 }}</div>
+    </div>
+    <div class="rounded-xl border border-blue-300 bg-blue-600 p-3 text-center shadow-sm">
+      <div class="text-[10px] font-bold uppercase text-blue-100">Final Paid Days</div>
+      <div class="text-lg font-black text-white">{{ monthlySummary()['Paid Days'] || 0 }}</div>
+    </div>
+  </div>
+
   <!-- Data Display -->
   <p-card *ngIf="selectedEmployee()" styleClass="shadow-sm rounded-xl">
     <app-table-template [data]="currentRecords()" [columns]="columns" [isLoading]="loading()" [tabs]="tabs"
@@ -45,6 +81,7 @@
         'swipe_in': swipeInTpl,
         'swipe_out': swipeOutTpl,
         'work_hours': workHoursTpl,
+        'notes': notesTpl,
         'device_info': deviceTpl,
         'ip_address': ipTpl,
         'location': locationTpl
@@ -54,13 +91,20 @@
 
   <!-- Cell Templates -->
   <ng-template #statusTpl let-item>
-    <span class="px-2 py-1 rounded-full text-xs font-bold shadow-sm" [ngClass]="{
+    <span class="px-2.5 py-1 rounded-full text-xs font-bold shadow-sm inline-flex items-center gap-1" [ngClass]="{
       'bg-green-100 text-green-700': item.attendance_status === 'PRESENT' || item.attendance_status === 'Present',
+      'bg-teal-100 text-teal-700': item.attendance_status === 'REGULARIZED' || item.is_regularized,
       'bg-red-100 text-red-700': item.attendance_status === 'ABSENT' || item.attendance_status === 'Absent',
-      'bg-blue-100 text-blue-700': item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'Leave'
+      'bg-amber-100 text-amber-700': item.attendance_status === 'HALF_DAY',
+      'bg-orange-100 text-orange-700': item.leave_code === 'LWP' || item.leave_code === 'LOP',
+      'bg-indigo-100 text-indigo-700': (item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'Leave') && item.leave_code !== 'LWP' && item.leave_code !== 'LOP'
     }">
-      {{ item.attendance_status }}
+      {{ item.is_regularized ? 'Regularized' : (item.leave_type ? item.leave_type + (item.attendance_status === 'HALF_DAY' ? ' (Half Day)' : '') : item.attendance_status) }}
     </span>
+  </ng-template>
+
+  <ng-template #notesTpl let-item>
+    <span class="text-xs text-slate-600">{{ item.approval_note || item.notes || '-' }}</span>
   </ng-template>
 
   <ng-template #swipeInTpl let-item>
