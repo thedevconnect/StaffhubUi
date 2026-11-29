@@ -244,9 +244,10 @@ export class LoginComponent implements OnInit {
     }
 
     const { username, password, rememberMe } = this.loginForm.value;
+    const cleanUsername = String(username || '').trim();
 
     if (rememberMe) {
-      localStorage.setItem('loginUser', username);
+      localStorage.setItem('loginUser', cleanUsername);
       localStorage.setItem('loginPass', password);
     } else {
       localStorage.removeItem('loginUser');
@@ -255,7 +256,7 @@ export class LoginComponent implements OnInit {
 
     this.isProcess = true;
 
-    this.authService.login({ username, password }).subscribe({
+    this.authService.login({ username: cleanUsername, password }).subscribe({
       next: (res: any) => {
         this.isProcess = false;
         const name = this.authService.user()?.employeeName || 'User';

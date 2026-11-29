@@ -1,121 +1,327 @@
 <p-toast></p-toast>
 
-<!-- Top Breadcrumb & Page Header -->
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs mb-6">
-  <div>
-    <div class="flex items-center gap-2">
-      <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Team Reportings Attendance</h1>
-      <span class="rounded-full bg-indigo-50 px-3 py-0.5 text-xs font-bold text-indigo-700 border border-indigo-100 select-none">
-        {{ isTodaySelected ? 'Today Live' : formattedSelectedDate }}
-      </span>
-    </div>
-    <p class="text-xs text-slate-500 mt-1 font-medium">
-      Monitor, track, and manage daily attendance logs of team members reporting directly to you.
-    </p>
-  </div>
-
-  <!-- Date Selection & Quick Team Links -->
-  <div class="flex flex-wrap items-center gap-2.5">
-    <a routerLink="/ess/team-regularizations"
-      class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-xl transition">
-      <i class="pi pi-check-square text-xs"></i> Team Regularizations
-    </a>
-    <a routerLink="/ess/team-leaves"
-      class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl transition">
-      <i class="pi pi-calendar text-xs"></i> Team Leaves
-    </a>
-    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
-      <i class="pi pi-calendar text-indigo-600 text-sm"></i>
-      <span class="text-xs font-bold text-slate-700">Filter Date:</span>
-      <p-datepicker 
-        [(ngModel)]="selectedDate" 
-        (onSelect)="onDateChange()" 
-        [dateFormat]="'yy-mm-dd'" 
-        [showIcon]="true"
-        styleClass="w-36 text-xs"
-        inputStyleClass="w-full text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:ring-1 focus:ring-indigo-500">
-      </p-datepicker>
-    </div>
-
-    <button *ngIf="!isTodaySelected" (click)="resetToToday()" type="button"
-      class="text-xs font-bold text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-600 border border-indigo-200 hover:border-indigo-600 px-3.5 py-2 rounded-xl transition duration-150 cursor-pointer shadow-2xs">
-      Today
-    </button>
-
-    <button (click)="onRefresh()" type="button"
-      class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-indigo-600 hover:border-indigo-200 shadow-2xs transition duration-150 cursor-pointer"
-      title="Refresh Team Attendance">
-      <i class="pi pi-refresh text-xs"></i>
-    </button>
-  </div>
-</div>
-
-<div class="space-y-6">
-  <!-- 4 Column Team KPI Cards Grid -->
-  <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-    <!-- Card 1: Total Team -->
-    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs flex items-center justify-between">
-      <div>
-        <p class="text-xs font-semibold text-slate-500">Total Direct Reportees</p>
-        <h3 class="text-2xl font-black text-slate-800 tracking-tight mt-1">{{ metrics.total }}</h3>
-        <p class="text-[10px] text-slate-400 mt-0.5">Team members</p>
+  <!-- Top Header & Controls -->
+  <div
+    class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs mb-5">
+    <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">My Team — Attendance Hub</h1>
+          <span
+            class="rounded-full bg-indigo-50 px-3 py-0.5 text-xs font-bold text-indigo-700 border border-indigo-100 select-none">
+            {{ isTodaySelected ? 'Live Today' : formattedSelectedDate }}
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1 font-medium">
+          Real-time attendance, shift hours, and quick leave/regularization approvals for employees reporting to you.
+        </p>
       </div>
-      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-        <i class="pi pi-users text-lg"></i>
-      </div>
-    </div>
 
-    <!-- Card 2: Swiped In -->
-    <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 shadow-2xs flex items-center justify-between">
-      <div>
-        <p class="text-xs font-semibold text-emerald-700">Present & Swiped In</p>
-        <h3 class="text-2xl font-black text-emerald-800 tracking-tight mt-1">{{ metrics.present }}</h3>
-        <p class="text-[10px] text-emerald-600 mt-0.5">Checked-in employees</p>
-      </div>
-      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-        <i class="pi pi-check-circle text-lg"></i>
-      </div>
-    </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+          <!-- View Toggle -->
+          <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <button type="button" (click)="viewMode = 'cards'"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+              [class.bg-white]="viewMode === 'cards'" [class.text-indigo-700]="viewMode === 'cards'"
+              [class.shadow-2xs]="viewMode === 'cards'" [class.text-slate-500]="viewMode !== 'cards'">
+              <i class="pi pi-th-large text-[11px]"></i> Cards
+            </button>
+            <button type="button" (click)="viewMode = 'table'"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+              [class.bg-white]="viewMode === 'table'" [class.text-indigo-700]="viewMode === 'table'"
+              [class.shadow-2xs]="viewMode === 'table'" [class.text-slate-500]="viewMode !== 'table'">
+              <i class="pi pi-table text-[11px]"></i> Table
+            </button>
+          </div>
 
-    <!-- Card 3: Not Swiped -->
-    <div class="rounded-xl border border-rose-200/80 bg-rose-50/40 p-4 shadow-2xs flex items-center justify-between">
-      <div>
-        <p class="text-xs font-semibold text-rose-700">Not Swiped In</p>
-        <h3 class="text-2xl font-black text-rose-800 tracking-tight mt-1">{{ metrics.notSwiped }}</h3>
-        <p class="text-[10px] text-rose-600 mt-0.5">Pending check-in</p>
-      </div>
-      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
-        <i class="pi pi-exclamation-triangle text-lg"></i>
-      </div>
-    </div>
+          <!-- Date Picker -->
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1 shadow-2xs">
+            <i class="pi pi-calendar text-indigo-600 text-sm"></i>
+            <p-datepicker
+              [(ngModel)]="selectedDate" (onSelect)="onDateChange()" [dateFormat]="'yy-mm-dd'" [showIcon]="true"
+              styleClass="w-36 text-xs"
+              inputStyleClass="w-full text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            </p-datepicker>
+          </div>
 
-    <!-- Card 4: On Leave -->
-    <div class="rounded-xl border border-purple-200/80 bg-purple-50/40 p-4 shadow-2xs flex items-center justify-between">
-      <div>
-        <p class="text-xs font-semibold text-purple-700">On Leave / Short Leave</p>
-        <h3 class="text-2xl font-black text-purple-800 tracking-tight mt-1">{{ metrics.onLeave }}</h3>
-        <p class="text-[10px] text-purple-600 mt-0.5">Approved leave requests</p>
-      </div>
-      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
-        <i class="pi pi-calendar text-lg"></i>
-      </div>
-    </div>
-  </div>
+          <button *ngIf="!isTodaySelected" (click)="resetToToday()" type="button"
+            class="text-xs font-bold text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-600 border
+            border-indigo-200 px-3.5 py-2 rounded-xl transition cursor-pointer">
+            Today
+          </button>
 
-  <!-- Team Attendance Table -->
-  <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-    <app-table-template 
-      [data]="filteredTeamAttendance" 
-      [columns]="columns" 
-      [tabs]="statusTabs"
-      [activeTab]="activeTab" 
-      (tabChange)="onTabChange($event)" 
-      [isLoading]="isLoading"
-      [exportFileName]="'Team_Attendance_' + formattedSelectedDate" 
-      (refresh)="loadTeamAttendance()" 
-      [tableActions]="[]"
-      [actionTemplate]="teamActionTpl"
-      [cellTemplates]="{
+          <button (click)="onRefresh()" type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600
+            hover:text-indigo-600 hover:border-indigo-200 shadow-2xs transition cursor-pointer"
+            title="Refresh Team Overview">
+            <i class="pi pi-refresh text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+        <!-- Non-Manager Guard State -->
+        <div *ngIf="hasReportees === false && !isLoading"
+          class="bg-white rounded-2xl border border-slate-200 p-10 text-center max-w-xl mx-auto mt-6 shadow-2xs">
+          <div class="h-14 w-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4">
+            <i class="pi pi-users text-2xl"></i>
+          </div>
+          <h2 class="text-lg font-extrabold text-slate-900">No Direct Reportees Assigned</h2>
+          <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+            The <strong>My Team</strong> workspace is only available to managers who have employees reporting directly
+            to them.
+            If an employee has no reporting manager assigned, their company's <strong>HR Admin</strong> can review and
+            approve their requests directly.
+          </p>
+        </div>
+
+        <div *ngIf="hasReportees !== false" class="space-y-5">
+          <!-- Keka-Style Quick Team Approval Actions Strip -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <a routerLink="/ess/team-leaves"
+              class="flex items-center justify-between rounded-xl border p-3.5 transition hover:shadow-sm"
+              [ngClass]="pendingCounts.leaves > 0 ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200'">
+              <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-xl flex items-center justify-center"
+                  [ngClass]="pendingCounts.leaves > 0 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-50 text-emerald-600'">
+                  <i class="pi pi-calendar-plus text-base"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-800">Team Leave Requests</p>
+                  <p class="text-[11px] text-slate-500">Approve, reject, or apply for reportees</p>
+                </div>
+              </div>
+              <span class="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                [ngClass]="pendingCounts.leaves > 0 ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'">
+                {{ pendingCounts.leaves }} Pending
+              </span>
+            </a>
+
+            <a routerLink="/ess/team-regularizations"
+              class="flex items-center justify-between rounded-xl border p-3.5 transition hover:shadow-sm"
+              [ngClass]="pendingCounts.regularizations > 0 ? 'bg-indigo-50/70 border-indigo-200' : 'bg-white border-slate-200'">
+              <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-xl flex items-center justify-center"
+                  [ngClass]="pendingCounts.regularizations > 0 ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'">
+                  <i class="pi pi-check-square text-base"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-800">Team Regularizations</p>
+                  <p class="text-[11px] text-slate-500">Fix missed punches & attendance</p>
+                </div>
+              </div>
+              <span class="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                [ngClass]="pendingCounts.regularizations > 0 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'">
+                {{ pendingCounts.regularizations }} Pending
+              </span>
+            </a>
+
+            <a routerLink="/ess/team-leaves"
+              class="flex items-center justify-between rounded-xl border p-3.5 transition hover:shadow-sm"
+              [ngClass]="pendingCounts.shortLeaves > 0 ? 'bg-purple-50/70 border-purple-200' : 'bg-white border-slate-200'">
+              <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-xl flex items-center justify-center"
+                  [ngClass]="pendingCounts.shortLeaves > 0 ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'">
+                  <i class="pi pi-clock text-base"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-800">Short Leaves (2 Hrs)</p>
+                  <p class="text-[11px] text-slate-500">Review team 2-hour permissions</p>
+                </div>
+              </div>
+              <span class="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                [ngClass]="pendingCounts.shortLeaves > 0 ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600'">
+                {{ pendingCounts.shortLeaves }} Pending
+              </span>
+            </a>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-slate-500">Direct Reportees</p>
+                <h3 class="text-2xl font-black text-slate-800 mt-1">{{ metrics.total }}</h3>
+                <p class="text-[10px] text-slate-400 mt-0.5">Active members</p>
+              </div>
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <i class="pi pi-users text-lg"></i>
+              </div>
+            </div>
+
+            <div
+              class="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 shadow-2xs flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-emerald-700">Present / Swiped</p>
+                <h3 class="text-2xl font-black text-emerald-800 mt-1">{{ metrics.present }}</h3>
+                <p class="text-[10px] text-emerald-600 mt-0.5">{{ metrics.lateComing }} late check-in(s)</p>
+              </div>
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                <i class="pi pi-check-circle text-lg"></i>
+              </div>
+            </div>
+
+            <div
+              class="rounded-xl border border-rose-200/80 bg-rose-50/40 p-4 shadow-2xs flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-rose-700">Not Swiped In</p>
+                <h3 class="text-2xl font-black text-rose-800 mt-1">{{ metrics.notSwiped }}</h3>
+                <p class="text-[10px] text-rose-600 mt-0.5">Missing or absent</p>
+              </div>
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+                <i class="pi pi-exclamation-triangle text-lg"></i>
+              </div>
+            </div>
+
+            <div
+              class="rounded-xl border border-purple-200/80 bg-purple-50/40 p-4 shadow-2xs flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-purple-700">On Leave / SL</p>
+                <h3 class="text-2xl font-black text-purple-800 mt-1">{{ metrics.onLeave }}</h3>
+                <p class="text-[10px] text-purple-600 mt-0.5">Approved leave today</p>
+              </div>
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
+                <i class="pi pi-calendar text-lg"></i>
+              </div>
+            </div>
+          </div>
+
+              Mode) -->
+              <div *ngIf="viewMode === 'cards'"
+                class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button *ngFor="let tab of statusTabs" type="button" (click)="onTabChange(tab.value)"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border"
+                    [ngClass]="activeTab === tab.value
+          ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'">
+                    <i [class]="tab.icon + ' text-[11px]'"></i>
+                    {{ tab.label }}
+                  </button>
+                </div>
+
+                <div class="relative w-full md:w-72">
+                  <i class="pi pi-search text-xs text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" [(ngModel)]="searchText" (ngModelChange)="onSearchChange()"
+                    placeholder="Search name, code, dept..."
+                    class="w-full pl-8 pr-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                </div>
+              </div>
+
+              <!-- Keka-Style Team Member Cards Grid -->
+              <div *ngIf="viewMode === 'cards'">
+                <div *ngIf="isLoading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  <div *ngFor="let sk of [1,2,3]"
+                    class="h-44 rounded-2xl bg-slate-100 animate-pulse border border-slate-200"></div>
+                </div>
+
+                <div *ngIf="!isLoading && filteredTeamAttendance.length === 0"
+                  class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                  <i class="pi pi-inbox text-3xl text-slate-300"></i>
+                  <p class="text-sm font-bold text-slate-700 mt-2">No team members match this filter</p>
+                  <p class="text-xs text-slate-400 mt-1">Try switching status tabs or clearing your search query.</p>
+                </div>
+
+                <div *ngIf="!isLoading && filteredTeamAttendance.length > 0"
+                  class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  <div *ngFor="let item of filteredTeamAttendance"
+                    class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs hover:shadow-md hover:border-indigo-200 transition flex flex-col justify-between gap-3">
+                    <!-- Card Top: Identity + Status -->
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div
+                          class="h-11 w-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-extrabold text-sm shrink-0">
+                          {{ getInitials(item.employee_name) }}
+                        </div>
+                        <div class="min-w-0">
+                          <h4 class="text-sm font-extrabold text-slate-900 truncate">{{ item.employee_name }}</h4>
+                          <p class="text-[11px] font-semibold text-slate-500 truncate">
+                            {{ item.designation || 'Team Member' }} • {{ item.department || '-' }}
+                          </p>
+                          <span
+                            class="inline-block mt-1 font-mono text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                            {{ item.employee_code || ('EMP-' + item.user_id) }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <span
+                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold shrink-0"
+                        [ngClass]="{
+              'bg-emerald-50 text-emerald-700 border border-emerald-200': item.attendance_status === 'PRESENT',
+              'bg-blue-50 text-blue-700 border border-blue-200': item.attendance_status === 'HALF_DAY',
+              'bg-purple-50 text-purple-700 border border-purple-200': item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'SHORT_LEAVE',
+              'bg-rose-50 text-rose-700 border border-rose-200': !item.attendance_status || item.attendance_status === 'NOT_SWIPED' || item.attendance_status === 'ABSENT'
+            }">
+                        {{ (item.attendance_status || 'NOT_SWIPED').replace('_', ' ') }}
+                      </span>
+                    </div>
+
+                    <!-- Shift Times & Progress -->
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-2">
+                      <div class="flex items-center justify-between text-xs">
+                        <div>
+                          <span class="text-[10px] text-slate-400 uppercase font-bold block">Swipe In</span>
+                          <span class="font-bold text-slate-800">{{ item.swipe_in ? (item.swipe_in | date:'hh:mm a') :
+                            '--:--' }}</span>
+                          <span *ngIf="item.late_coming === 'Yes'"
+                            class="ml-1 text-[10px] font-bold text-rose-600">(Late)</span>
+                        </div>
+                        <div class="text-center">
+                          <span class="text-[10px] text-slate-400 uppercase font-bold block">Hours</span>
+                          <span class="font-extrabold text-indigo-700">{{ formatDuration(item.total_work_minutes)
+                            }}</span>
+                        </div>
+                        <div class="text-right">
+                          <span class="text-[10px] text-slate-400 uppercase font-bold block">Swipe Out</span>
+                          <span class="font-bold text-slate-800">{{ item.swipe_out ? (item.swipe_out | date:'hh:mm a') :
+                            '--:--' }}</span>
+                          <span *ngIf="item.early_going === 'Yes'"
+                            class="ml-1 text-[10px] font-bold text-amber-600">(Early)</span>
+                        </div>
+                      </div>
+
+                      <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-300"
+                          [style.width.%]="getShiftProgress(item.total_work_minutes)"
+                          [ngClass]="getShiftProgress(item.total_work_minutes) >= 95 ? 'bg-emerald-500' : 'bg-indigo-500'">
+                        </div>
+                      </div>
+
+                      <div class="flex items-center justify-between text-[11px] text-slate-500">
+                        <span class="truncate max-w-[200px]" [title]="item.swipe_in_address || 'Not Swiped'">
+                          <i class="pi pi-map-marker text-[10px] mr-1 text-slate-400"></i>
+                          {{ item.swipe_in_address || 'Not Swiped' }}
+                        </span>
+                        <span class="font-semibold text-slate-400">{{ item.work_location || 'OFFICE' }}</span>
+                      </div>
+                    </div>
+
+                    <!-- Card Actions -->
+                    <div class="flex items-center justify-between pt-1">
+                      <a routerLink="/ess/team-leaves"
+                        class="text-[11px] font-bold text-slate-600 hover:text-indigo-700 transition">
+                        <i class="pi pi-calendar text-[10px] mr-1"></i> Leaves
+                      </a>
+
+                      <button *ngIf="!item.swipe_in || !item.swipe_out" type="button"
+                        (click)="openRegularizeForMember(item)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200 rounded-xl transition cursor-pointer">
+                        <i class="pi pi-calendar-plus text-[11px]"></i> Regularize Punch
+                      </button>
+                      <span *ngIf="item.swipe_in && item.swipe_out"
+                        class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600">
+                        <i class="pi pi-check-circle text-[11px]"></i> Shift Complete
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Table View -->
+              <div *ngIf="viewMode === 'table'"
+                class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <app-table-template [data]="filteredTeamAttendance" [columns]="columns" [tabs]="statusTabs"
+                  (tabChange)="onTabChange($event)" [isLoading]="isLoading"
+                  [tableActions]="[]" [actionTemplate]="teamActionTpl" [cellTemplates]="{
         employee_code: empCodeTpl,
         employee_name: empNameTpl,
         swipe_in: swipeInTpl,
@@ -124,98 +330,105 @@
         swipe_in_address: locationTpl,
         attendance_status: statusTpl
       }">
-      <ng-template #teamActionTpl let-item>
-        <button *ngIf="!item.swipe_in || !item.swipe_out" type="button" (click)="openRegularizeForMember(item)"
-          class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200 rounded-lg transition cursor-pointer"
-          title="Regularize attendance for this reportee">
-          <i class="pi pi-calendar-plus text-[10px]"></i> Regularize
-        </button>
-        <span *ngIf="item.swipe_in && item.swipe_out" class="text-[11px] text-emerald-600 font-semibold">Complete</span>
-      </ng-template>
-    </app-table-template>
-  </div>
-</div>
+                  <ng-template #teamActionTpl let-item>
+                    <button *ngIf="!item.swipe_in || !item.swipe_out" type="button"
+                      (click)="openRegularizeForMember(item)"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-indigo-700
+                      bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200 rounded-lg transition
+                      cursor-pointer">
+                      <i class="pi pi-calendar-plus text-[10px]"></i> Regularize
+                    </button>
+                    <span *ngIf="item.swipe_in && item.swipe_out"
+                      class="text-[11px] text-emerald-600 font-semibold">Complete</span>
+                  </ng-template>
+                </app-table-template>
+              </div>
+          </div>
 
-<!-- Custom Column Templates -->
-<ng-template #empCodeTpl let-item>
-  <span class="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-    {{ item.employee_code || ('EMP-' + item.user_id) }}
-  </span>
-</ng-template>
+          <!-- Table Column Templates -->
+          <ng-template #empCodeTpl let-item>
+            <span
+              class="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+              {{ item.employee_code || ('EMP-' + item.user_id) }}
+            </span>
+          </ng-template>
 
-<ng-template #empNameTpl let-item>
-  <div class="flex items-center gap-2.5">
-    <div class="h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
-      {{ item.employee_name ? item.employee_name.substring(0, 1).toUpperCase() : 'E' }}
-    </div>
-    <div>
-      <span class="font-bold text-sm text-slate-900 block leading-tight">{{ item.employee_name }}</span>
-      <span class="text-[11px] text-slate-400 font-medium truncate block max-w-[150px]">{{ item.designation || '-' }}</span>
-    </div>
-  </div>
-</ng-template>
+          <ng-template #empNameTpl let-item>
+            <div class="flex items-center gap-2.5">
+              <div
+                class="h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                {{ getInitials(item.employee_name) }}
+              </div>
+              <div>
+                <span class="font-bold text-sm text-slate-900 block leading-tight">{{ item.employee_name }}</span>
+                <span class="text-[11px] text-slate-400 font-medium truncate block max-w-[150px]">{{ item.designation ||
+                  '-' }}</span>
+              </div>
+            </div>
+          </ng-template>
 
-<ng-template #swipeInTpl let-item>
-  <div *ngIf="item.swipe_in; else noSwipeIn">
-    <span class="font-semibold text-xs text-slate-800 block">{{ item.swipe_in | date:'mediumTime' }}</span>
-    <span *ngIf="item.late_coming === 'Yes'" class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600">
-      <i class="pi pi-clock text-[9px]"></i> Late (>10:00 AM)
-    </span>
-  </div>
-  <ng-template #noSwipeIn>
-    <span class="text-xs text-slate-400 italic">-</span>
-  </ng-template>
-</ng-template>
+          <ng-template #swipeInTpl let-item>
+            <div *ngIf="item.swipe_in; else noSwipeIn">
+              <span class="font-semibold text-xs text-slate-800 block">{{ item.swipe_in | date:'mediumTime' }}</span>
+              <span *ngIf="item.late_coming === 'Yes'"
+                class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600">
+                <i class="pi pi-clock text-[9px]"></i> Late
+              </span>
+            </div>
+            <ng-template #noSwipeIn>
+              <span class="text-xs text-slate-400 italic">-</span>
+            </ng-template>
+          </ng-template>
 
-<ng-template #swipeOutTpl let-item>
-  <div *ngIf="item.swipe_out; else noSwipeOut">
-    <span class="font-semibold text-xs text-slate-800 block">{{ item.swipe_out | date:'mediumTime' }}</span>
-    <span *ngIf="item.early_going === 'Yes'" class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600">
-      <i class="pi pi-sign-out text-[9px]"></i> Early (<07:00 PM)
-    </span>
-  </div>
-  <ng-template #noSwipeOut>
-    <span class="text-xs text-slate-400 italic">-</span>
-  </ng-template>
-</ng-template>
+          <ng-template #swipeOutTpl let-item>
+            <div *ngIf="item.swipe_out; else noSwipeOut">
+              <span class="font-semibold text-xs text-slate-800 block">{{ item.swipe_out | date:'mediumTime' }}</span>
+              <span *ngIf="item.early_going === 'Yes'"
+                class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600">
+                  Early
+              </span>
+            </div>
+            <ng-template #noSwipeOut>
+              <span class="text-xs text-slate-400 italic">-</span>
+            </ng-template>
+          </ng-template>
 
-<ng-template #totalTimeTpl let-item>
-  <span *ngIf="item.total_work_minutes != null && item.total_work_minutes > 0; else noTime" class="font-bold text-xs text-slate-800">
-    {{ Math.floor(item.total_work_minutes / 60) }}h {{ item.total_work_minutes % 60 }}m
-  </span>
-  <ng-template #noTime>
-    <span class="text-xs text-slate-400">-</span>
-  </ng-template>
-</ng-template>
+          <ng-template #totalTimeTpl let-item>
+            <span *ngIf="item.total_work_minutes != null && item.total_work_minutes > 0; else noTime"
+              class="font-bold text-xs text-slate-800">
+              {{ formatDuration(item.total_work_minutes) }}
+            </span>
+            <ng-template #noTime>
+              <span class="text-xs text-slate-400">-</span>
+            </ng-template>
+          </ng-template>
 
-<ng-template #locationTpl let-item>
-  <div class="flex flex-col gap-0.5 max-w-[200px]">
-    <span class="text-xs text-slate-600 font-medium truncate" [title]="item.swipe_in_address || '-'">
-      {{ item.swipe_in_address || '-' }}
-    </span>
-    <span *ngIf="item.swipe_in_device" class="text-[10px] text-slate-400 font-mono truncate">
-      {{ item.swipe_in_device }}
-    </span>
-  </div>
-</ng-template>
+          <ng-template #locationTpl let-item>
+            <div class="flex flex-col gap-0.5 max-w-[200px]">
+              <span class="text-xs text-slate-600 font-medium truncate" [title]="item.swipe_in_address || '-'">
+                {{ item.swipe_in_address || '-' }}
+              </span>
+              <span *ngIf="item.swipe_in_device" class="text-[10px] text-slate-400 font-mono truncate">
+                {{ item.swipe_in_device }}
+              </span>
+            </div>
+          </ng-template>
 
-<ng-template #statusTpl let-item>
-  <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold shadow-2xs"
-    [class.bg-emerald-50]="item.attendance_status === 'PRESENT'"
-    [class.text-emerald-700]="item.attendance_status === 'PRESENT'"
-    [class.border-emerald-200]="item.attendance_status === 'PRESENT'"
-    [class.bg-blue-50]="item.attendance_status === 'HALF_DAY'"
-    [class.text-blue-700]="item.attendance_status === 'HALF_DAY'"
-    [class.bg-purple-50]="item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'SHORT_LEAVE'"
-    [class.text-purple-700]="item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'SHORT_LEAVE'"
-    [class.bg-rose-50]="item.attendance_status === 'NOT_SWIPED' || item.attendance_status === 'ABSENT'"
-    [class.text-rose-700]="item.attendance_status === 'NOT_SWIPED' || item.attendance_status === 'ABSENT'">
-    <span class="h-1.5 w-1.5 rounded-full"
-      [class.bg-emerald-500]="item.attendance_status === 'PRESENT'"
-      [class.bg-blue-500]="item.attendance_status === 'HALF_DAY'"
-      [class.bg-purple-500]="item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'SHORT_LEAVE'"
-      [class.bg-rose-500]="item.attendance_status === 'NOT_SWIPED' || item.attendance_status === 'ABSENT'">
-    </span>
-    {{ item.attendance_status ? (item.attendance_status.replace('_', ' ')) : 'NOT SWIPED' }}
-  </span>
-</ng-template>
+          <ng-template #statusTpl let-item>
+            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold shadow-2xs"
+              [class.bg-emerald-50]="item.attendance_status === 'PRESENT'"
+              [class.text-emerald-700]="item.attendance_status === 'PRESENT'"
+              [class.bg-blue-50]="item.attendance_status === 'HALF_DAY'"
+              [class.text-blue-700]="item.attendance_status === 'HALF_DAY'"
+              [class.bg-purple-50]="item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'SHORT_LEAVE'"
+              [class.text-purple-700]="item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'SHORT_LEAVE'"
+              [class.bg-rose-50]="item.attendance_status === 'NOT_SWIPED' || item.attendance_status === 'ABSENT'"
+              [class.text-rose-700]="item.attendance_status === 'NOT_SWIPED' || item.attendance_status === 'ABSENT'">
+              <span class="h-1.5 w-1.5 rounded-full" [class.bg-emerald-500]="item.attendance_status === 'PRESENT'"
+                [class.bg-blue-500]="item.attendance_status === 'HALF_DAY'"
+                [class.bg-purple-500]="item.attendance_status === 'ON_LEAVE' || item.attendance_status === 'SHORT_LEAVE'"
+                [class.bg-rose-500]="item.attendance_status === 'NOT_SWIPED' || item.attendance_status === 'ABSENT'">
+              </span>
+              {{ item.attendance_status ? (item.attendance_status.replace('_', ' ')) : 'NOT SWIPED' }}
+            </span>
+          </ng-template>

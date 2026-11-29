@@ -79,6 +79,7 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
   swipeOutNote = '';
   isRefreshingLocation = false;
   officeLocation: { latitude: number, longitude: number, radius: number } | null = null;
+  readonly locationModeLabel = signal<string>('Checking location policy...');
   map: any = null;
   officeCircle: any = null;
   employeeMarker: any = null;
@@ -104,14 +105,35 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
   ngAfterViewInit() {
     this.attendanceService.getOfficeLocation().subscribe({
       next: (res) => {
-        if (res.success && res.data && res.data.office_latitude) {
-          this.officeLocation = {
-            latitude: parseFloat(res.data.office_latitude),
-            longitude: parseFloat(res.data.office_longitude),
-            radius: res.data.allowed_radius
-          };
-          this.initMap();
+        const d = res?.data;
+        const effLat = d?.effective_latitude ?? d?.office_latitude;
+        const effLng = d?.effective_longitude ?? d?.office_longitude;
+        const effRad = d?.effective_radius ?? d?.allowed_radius ?? 100;
+
+        if (d?.location_mode === 'EXEMPTED') {
+          this.locationModeLabel.set(`Anywhere Swipe Active (${d?.active_exemption?.title || 'Exemption'})`);
+        } else if (d?.location_mode === 'CUSTOM' && effLat && effLng) {
+          this.locationModeLabel.set(`Custom Location Geofence (${effRad}m)`);
+        } else if (effLat && effLng) {
+          this.locationModeLabel.set(`Office Geofence (${effRad}m)`);
+        } else {
+          this.locationModeLabel.set('No Office Geofence Configured (Anywhere Swipe)');
         }
+
+        if (res.success && d && effLat && effLng) {
+          this.officeLocation = {
+            latitude: parseFloat(effLat),
+            longitude: parseFloat(effLng),
+            radius: Number(effRad) || 100
+          };
+        }
+        this.initMapWithRetry(0);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.locationModeLabel.set('Location Policy Unavailable');
+        this.initMapWithRetry(0);
+        this.cdr.markForCheck();
       }
     });
   }
@@ -280,25 +302,17 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const coords = await this.getGeolocation();
-    if (!coords.latitude || !coords.longitude) {
+    if (coords.latitude === null || coords.longitude === null) {
       this.messageService.add({
         severity: 'error',
         summary: 'Location Required',
         detail: 'Location permission is mandatory to Swipe. Please allow location access.'
       });
+      this.cdr.markForCheck();
       return null;
     }
 
-    const ip_address = await this.getIpAddress();
-    if (!ip_address) {
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Network Error',
-        detail: 'Unable to retrieve IP Address. Please check your connection.'
-      });
-      return null;
-    }
-
+    const ip_address = (await this.getIpAddress()) || 'Client-Web';
     const location_address = await this.getDetailedLocation(coords.latitude, coords.longitude);
     return {
       coords: { latitude: coords.latitude, longitude: coords.longitude },
@@ -317,10 +331,12 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
 
   async performSwipeIn(): Promise<void> {
     this.isActionLoading = true;
+    this.cdr.markForCheck();
     const ctx = await this.collectSwipeContext();
 
     if (!ctx) {
       this.isActionLoading = false;
+      this.cdr.markForCheck();
       return;
     }
 
@@ -357,7 +373,9 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
           this.startTimerTicks(newRecord, previousCompletedMs);
           this.messageService.add({ severity: 'success', summary: 'Checked In', detail: 'Swiped in successfully!' });
           this.loadAllData();
+          this.loadHistory(1, this.historyLimit(), this.historySearch());
         }
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isActionLoading = false;
@@ -367,6 +385,7 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
           detail: err.error?.message || 'Already checked in or server error.'
         });
         this.loadAllData();
+        this.cdr.markForCheck();
       }
     });
   }
@@ -379,10 +398,12 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
   async performSwipeOut(): Promise<void> {
     this.swipeOutDialogVisible = false;
     this.isActionLoading = true;
+    this.cdr.markForCheck();
     const ctx = await this.collectSwipeContext();
 
     if (!ctx) {
       this.isActionLoading = false;
+      this.cdr.markForCheck();
       return;
     }
 
@@ -402,7 +423,9 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
           this.stopTimerTicks();
           this.messageService.add({ severity: 'success', summary: 'Checked Out', detail: 'Swiped out successfully!' });
           this.loadAllData();
+          this.loadHistory(1, this.historyLimit(), this.historySearch());
         }
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isActionLoading = false;
@@ -412,6 +435,7 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
           detail: err.error?.message || 'Server error.'
         });
         this.loadAllData();
+        this.cdr.markForCheck();
       }
     });
   }
@@ -560,17 +584,20 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
           navigator.geolocation.getCurrentPosition(
             (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
             () => resolve({ latitude: null, longitude: null }),
-            { enableHighAccuracy: false, timeout: 5000, maximumAge: 0 }
+            { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
           );
         },
-        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
       );
     });
   }
 
   private async getIpAddress(): Promise<string | null> {
     try {
-      const res = await fetch('https://api.ipify.org?format=json').then(r => r.json());
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2500);
+      const res = await fetch('https://api.ipify.org?format=json', { signal: controller.signal }).then(r => r.json());
+      clearTimeout(timeoutId);
       return res.ip || null;
     } catch {
       return null;
@@ -579,7 +606,10 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
 
   private async getDetailedLocation(lat: number, lon: number): Promise<string> {
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`, { signal: controller.signal });
+      clearTimeout(timeoutId);
       const data = await res.json();
       let displayName = data.display_name || `Lat: ${lat.toFixed(4)}, Long: ${lon.toFixed(4)}`;
       if (displayName.includes('110059') && displayName.includes('Patel Nagar')) {
@@ -591,41 +621,64 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private initMap(): void {
-    if (!this.officeLocation || typeof document === 'undefined') return;
-
-    setTimeout(() => {
-      const mapElement = document.getElementById('attendance-map');
-      if (!mapElement) return;
-
-      if (this.map) {
-        this.map.remove();
-        this.map = null;
+  private initMapWithRetry(attempt: number): void {
+    if (typeof document === 'undefined') return;
+    const mapElement = document.getElementById('attendance-map');
+    if (!mapElement) {
+      if (attempt < 10) {
+        setTimeout(() => this.initMapWithRetry(attempt + 1), 250);
       }
+      return;
+    }
+    this.initMap();
+  }
 
-      this.map = L.map(mapElement).setView([this.officeLocation!.latitude, this.officeLocation!.longitude], 18);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(this.map);
+  private async initMap(): Promise<void> {
+    if (typeof document === 'undefined') return;
+    const mapElement = document.getElementById('attendance-map');
+    if (!mapElement) return;
 
-      this.officeCircle = L.circle([this.officeLocation!.latitude, this.officeLocation!.longitude], {
-        color: '#3b82f6', fillColor: '#3b82f6', fillOpacity: 0.2, radius: this.officeLocation!.radius
+    if (this.map) {
+      this.map.remove();
+      this.map = null;
+      this.officeCircle = null;
+      this.employeeMarker = null;
+    }
+
+    const initialCenter: [number, number] = this.officeLocation
+      ? [this.officeLocation.latitude, this.officeLocation.longitude]
+      : [28.6139, 77.2090];
+
+    this.map = L.map(mapElement).setView(initialCenter, this.officeLocation ? 17 : 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(this.map);
+
+    if (this.officeLocation) {
+      this.officeCircle = L.circle([this.officeLocation.latitude, this.officeLocation.longitude], {
+        color: '#3b82f6', fillColor: '#3b82f6', fillOpacity: 0.2, radius: this.officeLocation.radius
       }).addTo(this.map);
+    }
 
-      this.refreshMapLocation();
-    }, 100);
+    await this.refreshMapLocation();
   }
 
   async refreshMapLocation(): Promise<void> {
-    if (!this.map || !this.officeLocation) return;
+    if (!this.map) return;
     this.isRefreshingLocation = true;
+    this.cdr.markForCheck();
     try {
       const coords = await this.getGeolocation();
-      if (coords.latitude && coords.longitude) {
-        const distance = this.calculateDistanceInMeters(
-          this.officeLocation.latitude, this.officeLocation.longitude,
-          coords.latitude, coords.longitude
-        );
+      if (coords.latitude !== null && coords.longitude !== null) {
+        let isInside = true;
+        let msg = 'Current GPS Location Captured.';
+        if (this.officeLocation) {
+          const distance = this.calculateDistanceInMeters(
+            this.officeLocation.latitude, this.officeLocation.longitude,
+            coords.latitude, coords.longitude
+          );
+          isInside = distance <= this.officeLocation.radius;
+          msg = isInside ? 'You are within the allowed radius.' : `You Are Outside The Allowed Radius (${Math.round(distance)}m).`;
+        }
 
-        const isInside = distance <= this.officeLocation.radius;
         const markerColor = isInside ? '#10b981' : '#f43f5e';
         const icon = L.divIcon({
           className: 'custom-div-icon',
@@ -640,14 +693,18 @@ export class EmployeeAttendance implements OnInit, AfterViewInit, OnDestroy {
           this.employeeMarker = L.marker([coords.latitude, coords.longitude], { icon }).addTo(this.map);
         }
 
-        const msg = isInside ? 'You are within the allowed radius.' : `You Are Outside The Allowed Radius (${Math.round(distance)}m).`;
         this.employeeMarker.bindPopup(msg).openPopup();
 
-        const group = L.featureGroup([this.employeeMarker, this.officeCircle]);
-        this.map.fitBounds(group.getBounds().pad(0.1));
+        if (this.officeCircle) {
+          const group = L.featureGroup([this.employeeMarker, this.officeCircle]);
+          this.map.fitBounds(group.getBounds().pad(0.1));
+        } else {
+          this.map.setView([coords.latitude, coords.longitude], 16);
+        }
       }
     } finally {
       this.isRefreshingLocation = false;
+      this.cdr.markForCheck();
     }
   }
 

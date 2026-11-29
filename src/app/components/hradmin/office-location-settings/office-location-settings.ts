@@ -499,9 +499,19 @@ export class OfficeLocationSettings implements OnInit {
     this.editingExemptionRule = null;
   }
 
+  private getExemptionStorageKey(): string {
+    try {
+      const raw = localStorage.getItem('staffhub_auth_session');
+      const compId = raw ? JSON.parse(raw)?.user?.companyId : null;
+      return compId ? `staffhub_location_exemptions_${compId}` : 'staffhub_location_exemptions';
+    } catch {
+      return 'staffhub_location_exemptions';
+    }
+  }
+
   loadExemptionRules(): void {
     // Read from localStorage as immediate fallback
-    const savedLocal = localStorage.getItem('staffhub_location_exemptions');
+    const savedLocal = localStorage.getItem(this.getExemptionStorageKey());
     if (savedLocal) {
       try {
         this.exemptionRules.set(JSON.parse(savedLocal));
@@ -525,7 +535,7 @@ export class OfficeLocationSettings implements OnInit {
 
   private syncRulesToLocalStorage(rules: ExemptionRule[]): void {
     try {
-      localStorage.setItem('staffhub_location_exemptions', JSON.stringify(rules));
+      localStorage.setItem(this.getExemptionStorageKey(), JSON.stringify(rules));
     } catch (e) { }
   }
 

@@ -2,14 +2,17 @@
 <p-confirmDialog></p-confirmDialog>
 
 <!-- Page Header Inline with Breadcrumb -->
-<div class="flex items-center justify-between bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-4 pr-4 md:pr-6 shadow-xs">
+<div
+  class="flex items-center justify-between bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-4 pr-4 md:pr-6 shadow-xs">
   <div class="flex-1 min-w-0">
-    <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !px-4 md:!px-6 !py-2.5 text-xs md:text-sm"></p-breadcrumb>
+    <p-breadcrumb [model]="breadcrumbItems"
+      styleClass="!border-0 !rounded-none !bg-transparent !px-4 md:!px-6 !py-2.5 text-xs md:text-sm"></p-breadcrumb>
   </div>
 
   <div class="flex-none">
     <p-button (click)="onRefresh()" icon="pi pi-sync" label="Refresh" [loading]="isLoading"
-      styleClass="p-button-sm p-button-secondary rounded-lg text-xs font-semibold px-3 py-1.5 shadow-xs" [raised]="true">
+      styleClass="p-button-sm p-button-secondary rounded-lg text-xs font-semibold px-3 py-1.5 shadow-xs"
+      [raised]="true">
     </p-button>
   </div>
 </div>
@@ -28,53 +31,61 @@
 <!-- KPI Cards Summary Grid -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
   <!-- Pending Card -->
-  <div class="bg-white p-4 rounded-2xl border border-amber-100/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
+  <div
+    class="bg-white p-4 rounded-2xl border border-amber-100/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
     <div class="space-y-1">
       <span class="text-xs font-bold uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
         <span class="h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span> Pending Requests
       </span>
       <div class="text-2xl font-black text-slate-900">{{ pendingCount }}</div>
     </div>
-    <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition-transform">
+    <div
+      class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition-transform">
       <i class="pi pi-clock"></i>
     </div>
   </div>
 
   <!-- Approved Card -->
-  <div class="bg-white p-4 rounded-2xl border border-emerald-100/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
+  <div
+    class="bg-white p-4 rounded-2xl border border-emerald-100/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
     <div class="space-y-1">
       <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-1.5">
         <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Approved Leaves
       </span>
       <div class="text-2xl font-black text-slate-900">{{ approvedCount }}</div>
     </div>
-    <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition-transform">
+    <div
+      class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition-transform">
       <i class="pi pi-check-circle"></i>
     </div>
   </div>
 
   <!-- Rejected Card -->
-  <div class="bg-white p-4 rounded-2xl border border-rose-100/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
+  <div
+    class="bg-white p-4 rounded-2xl border border-rose-100/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
     <div class="space-y-1">
       <span class="text-xs font-bold uppercase tracking-wider text-rose-600 flex items-center gap-1.5">
         <span class="h-2 w-2 rounded-full bg-rose-500"></span> Rejected Leaves
       </span>
       <div class="text-2xl font-black text-slate-900">{{ rejectedCount }}</div>
     </div>
-    <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition-transform">
+    <div
+      class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition-transform">
       <i class="pi pi-times-circle"></i>
     </div>
   </div>
 
   <!-- Total Requests Card -->
-  <div class="bg-white p-4 rounded-2xl border border-indigo-100/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
+  <div
+    class="bg-white p-4 rounded-2xl border border-indigo-100/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
     <div class="space-y-1">
       <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
         <i class="pi pi-list"></i> Total Applications
       </span>
       <div class="text-2xl font-black text-slate-900">{{ totalCount }}</div>
     </div>
-    <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition-transform">
+    <div
+      class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition-transform">
       <i class="pi pi-folder"></i>
     </div>
   </div>
@@ -82,59 +93,58 @@
 
 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
   <!-- Section Header -->
-  <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div
+    class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div>
       <h3 class="text-base font-bold text-slate-900">Incoming Requests Queue</h3>
       <p class="text-xs text-slate-500 mt-0.5">Manage leave applications submitted by staff members.</p>
     </div>
 
     <!-- Filter Badge -->
-    <span class="self-start sm:self-auto text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full select-none">
+    <span
+      class="self-start sm:self-auto text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full select-none">
       Showing {{ filteredLeaveRequests.length }} requests
     </span>
   </div>
 
   <!-- Table content using TableTemplate -->
-  <app-table-template 
-    [columns]="tableColumns" 
-    [data]="filteredLeaveRequests" 
-    [tabs]="tabs" 
-    [activeTab]="activeTab"
-    (tabChange)="onTabChange($event)" 
-    [showExport]="true" 
-    exportFileName="Leave_Approvals" 
-    (refresh)="onRefresh()"
+  <app-table-template [columns]="tableColumns" [data]="filteredLeaveRequests" [tabs]="tabs" [activeTab]="activeTab"
+    (tabChange)="onTabChange($event)" [showExport]="true" exportFileName="Leave_Approvals" (refresh)="onRefresh()"
     [cellTemplates]="{
       'employeeName': customCellEmployeeTpl,
       'type': customCellTypeTpl,
       'duration': customCellDurationTpl,
       'reason': customCellReasonTpl,
       'status': customCellStatusTpl
-    }" 
-    [tableActions]="[]" 
-    [actionTemplate]="actionCellTpl">
+    }" [tableActions]="[]" [actionTemplate]="actionCellTpl">
 
     <!-- Custom Cell Template for Employee -->
     <ng-template #customCellEmployeeTpl let-row>
       <div class="flex items-center gap-3">
-        <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-100 to-indigo-50 text-indigo-700 flex items-center justify-center font-black border border-indigo-100 shadow-2xs">
+        <div
+          class="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-100 to-indigo-50 text-indigo-700 flex items-center justify-center font-black border border-indigo-100 shadow-2xs">
           {{ row.employeeName.charAt(0) }}
         </div>
         <div>
           <div class="font-bold text-slate-900 text-xs">{{ row.employeeName }}</div>
           <div class="text-[10px] text-slate-400 font-medium">{{ row.employeeCode }}</div>
-          <div *ngIf="row.raw?.reporting_manager_name" class="text-[10px] text-indigo-600 font-medium">
-            Mgr: {{ row.raw.reporting_manager_name }} ({{ row.raw.manager_status || 'PENDING' }})
+            <div *ngIf="row.raw?.reporting_manager_name && row.raw?.reporting_manager_available !== false"
+              class="text-[10px] text-indigo-600 font-medium">
+              Mgr: {{ row.raw.reporting_manager_name }} ({{ row.raw.manager_status || 'PENDING' }})
+            </div>
+            <div *ngIf="row.raw?.reporting_manager_available === false"
+              class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700">
+              <i class="pi pi-shield text-[9px]"></i>
+              HR Fallback: {{ row.raw?.manager_unavailable_reason || 'No Manager' }}
+            </div>
           </div>
         </div>
-      </div>
     </ng-template>
 
     <!-- Custom Cell Template for Type -->
     <ng-template #customCellTypeTpl let-row>
       <span class="inline-flex items-center gap-1.5 font-bold text-xs text-slate-700">
-        <span class="h-2 w-2 rounded-full" 
-          [class.bg-indigo-500]="row.type.includes('Casual')"
+        <span class="h-2 w-2 rounded-full" [class.bg-indigo-500]="row.type.includes('Casual')"
           [class.bg-rose-500]="row.type.includes('Sick') || row.type.includes('LOP')"
           [class.bg-emerald-500]="row.type.includes('Earned')"
           [class.bg-amber-500]="!row.type.includes('Casual') && !row.type.includes('Sick') && !row.type.includes('Earned') && !row.type.includes('LOP')">
@@ -167,18 +177,14 @@
     <ng-template #actionCellTpl let-row>
       <div class="flex items-center justify-end gap-1.5">
         <!-- View Details Button -->
-        <button 
-          (click)="viewDetails(row)" 
-          type="button"
+        <button (click)="viewDetails(row)" type="button"
           class="p-1.5 text-slate-500 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer"
           title="View Full Details">
           <i class="pi pi-eye text-xs"></i>
         </button>
 
         <!-- Approve Button (Only visible if status is Pending) -->
-        <button 
-          *ngIf="(row.status || '').toUpperCase() === 'PENDING'" 
-          (click)="triggerAction(row, 'Approve')" 
+        <button *ngIf="(row.status || '').toUpperCase() === 'PENDING'" (click)="triggerAction(row, 'Approve')"
           type="button"
           class="p-1.5 text-emerald-600 hover:text-white bg-emerald-50 hover:bg-emerald-600 border border-emerald-200 hover:border-emerald-600 rounded-lg transition-colors cursor-pointer"
           title="Approve Leave">
@@ -186,9 +192,7 @@
         </button>
 
         <!-- Reject Button (Only visible if status is Pending) -->
-        <button 
-          *ngIf="(row.status || '').toUpperCase() === 'PENDING'" 
-          (click)="triggerAction(row, 'Reject')" 
+        <button *ngIf="(row.status || '').toUpperCase() === 'PENDING'" (click)="triggerAction(row, 'Reject')"
           type="button"
           class="p-1.5 text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200 hover:border-rose-600 rounded-lg transition-colors cursor-pointer"
           title="Reject Leave">
@@ -206,7 +210,8 @@
   <ng-template pTemplate="header">
     <div class="flex items-center justify-between w-full pr-2">
       <div class="flex items-center gap-3">
-        <div class="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-base shadow-xs">
+        <div
+          class="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-base shadow-xs">
           <i class="pi pi-info-circle"></i>
         </div>
         <div>
@@ -214,7 +219,8 @@
           <p class="text-[10px] text-slate-400">Review request information</p>
         </div>
       </div>
-      <button type="button" (click)="toggleDetailsDrawerFullScreen()" [title]="isDetailsDrawerFullScreen ? 'Exit Full Screen' : 'Full Screen'"
+      <button type="button" (click)="toggleDetailsDrawerFullScreen()"
+        [title]="isDetailsDrawerFullScreen ? 'Exit Full Screen' : 'Full Screen'"
         class="p-2 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer mr-2">
         <i class="pi text-base" [ngClass]="isDetailsDrawerFullScreen ? 'pi-window-minimize' : 'pi-window-maximize'"></i>
       </button>
@@ -224,7 +230,8 @@
   <div *ngIf="selectedRequest" class="p-5 flex flex-col gap-5 font-sans">
     <!-- Header Summary Card -->
     <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-4">
-      <div class="h-12 w-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-indigo-600/10">
+      <div
+        class="h-12 w-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-indigo-600/10">
         {{ selectedRequest.employeeName.charAt(0) }}
       </div>
       <div>
@@ -267,7 +274,8 @@
 
       <div>
         <span class="text-slate-400 font-bold uppercase tracking-wider text-[9px] block mb-1">Reason for Leave</span>
-        <p class="text-slate-700 font-medium leading-relaxed bg-slate-50 rounded-xl p-3 border border-slate-200/80 mt-1">
+        <p
+          class="text-slate-700 font-medium leading-relaxed bg-slate-50 rounded-xl p-3 border border-slate-200/80 mt-1">
           {{ selectedRequest.reason }}
         </p>
       </div>
@@ -313,10 +321,13 @@
               <span class="text-[10px] font-medium text-slate-400">{{ item.created_at | date:'medium' }}</span>
             </div>
             <div class="text-[11px] text-slate-500 mb-1">
-              By <span class="font-semibold text-slate-700">{{ item.action_by_name || 'System' }}</span> 
-              <span *ngIf="item.action_by_role" class="text-[9px] px-1.5 py-0.5 bg-slate-100 rounded text-slate-500 ml-1">{{ item.action_by_role }}</span>
+              By <span class="font-semibold text-slate-700">{{ item.action_by_name || 'System' }}</span>
+              <span *ngIf="item.action_by_role"
+                class="text-[9px] px-1.5 py-0.5 bg-slate-100 rounded text-slate-500 ml-1">{{ item.action_by_role
+                }}</span>
             </div>
-            <div *ngIf="item.remarks" class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded border border-slate-100 mt-1.5">
+            <div *ngIf="item.remarks"
+              class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded border border-slate-100 mt-1.5">
               "{{ item.remarks }}"
             </div>
           </div>
@@ -329,9 +340,11 @@
 <!-- Dialog: Confirm Action -->
 <div *ngIf="showConfirmModal"
   class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
-  <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full p-6 relative overflow-hidden transform transition-all duration-300 scale-100">
+  <div
+    class="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full p-6 relative overflow-hidden transform transition-all duration-300 scale-100">
     <!-- Top accent decoration -->
-    <div class="absolute top-0 left-0 w-full h-1.5" [class.bg-emerald-500]="actionType === 'Approve'" [class.bg-rose-500]="actionType === 'Reject'"></div>
+    <div class="absolute top-0 left-0 w-full h-1.5" [class.bg-emerald-500]="actionType === 'Approve'"
+      [class.bg-rose-500]="actionType === 'Reject'"></div>
 
     <!-- Icon & Header -->
     <div class="flex items-start gap-4 mb-5 font-sans">
@@ -346,7 +359,8 @@
           {{ actionType === 'Approve' ? 'Approve Leave Application' : 'Reject Leave Application' }}
         </h3>
         <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-          Are you sure you want to <strong>{{ actionType | lowercase }}</strong> the leave request for <strong>{{ selectedRequest?.employeeName }}</strong>?
+          Are you sure you want to <strong>{{ actionType | lowercase }}</strong> the leave request for <strong>{{
+            selectedRequest?.employeeName }}</strong>?
         </p>
       </div>
     </div>

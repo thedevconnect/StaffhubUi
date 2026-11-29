@@ -67,6 +67,7 @@ export class ApprovalAttendanceRegularization implements OnInit {
 
   tabs: Tab[] = [
     { label: 'Pending', value: 'Pending', icon: 'pi pi-clock' },
+    { label: 'HR Fallback (No Mgr)', value: 'HR_FALLBACK', icon: 'pi pi-shield' },
     { label: 'Approved', value: 'Approved', icon: 'pi pi-check-circle' },
     { label: 'Rejected', value: 'Rejected', icon: 'pi pi-times-circle' },
     { label: 'All', value: 'All', icon: 'pi pi-list' }
@@ -148,7 +149,10 @@ export class ApprovalAttendanceRegularization implements OnInit {
             managerRemarks: item.managerRemarks || item.manager_remarks || item.remarks || '',
             hrRemarks: item.hrRemarks || item.hr_remarks || '',
             approvedByName: item.approved_by_name || item.approvedByName || '',
-            attachmentUrl: item.attachmentUrl || item.attachment_url || null
+            attachmentUrl: item.attachmentUrl || item.attachment_url || null,
+            reportingManagerName: item.reporting_manager_name || null,
+            reportingManagerAvailable: item.reporting_manager_available,
+            managerUnavailableReason: item.manager_unavailable_reason || null
           }));
         } else {
           // If the backend returns no records, we clear the array so that local table updates correctly
@@ -177,6 +181,8 @@ export class ApprovalAttendanceRegularization implements OnInit {
 
       if (this.activeTab === 'Pending') {
         matchesTab = statusLower === 'pending';
+      } else if (this.activeTab === 'HR_FALLBACK') {
+        matchesTab = statusLower === 'pending' && req.reportingManagerAvailable === false;
       } else if (this.activeTab === 'Approved') {
         matchesTab = statusLower === 'approved';
       } else if (this.activeTab === 'Rejected') {

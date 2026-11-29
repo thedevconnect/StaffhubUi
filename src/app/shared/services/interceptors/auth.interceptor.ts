@@ -21,8 +21,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401 || error.status === 403) {
-        const isAuthRequest = req.url.includes('/api/auth/login') || req.url.includes('/api/auth/forgot-password');
+      if (error.status === 401) {
+        const isAuthRequest =
+          req.url.includes('/api/auth/login') ||
+          req.url.includes('/api/auth/signup') ||
+          req.url.includes('/api/auth/forgot-password') ||
+          req.url.includes('/api/auth/reset-password') ||
+          req.url.includes('/api/companies/register');
 
         if (!isAuthRequest) {
           authService.logout();
