@@ -148,6 +148,11 @@ export class EmployeeManagement implements OnInit {
   isEditMode = false;
   selectedEmployee: Employee | null = null;
   employeeForm: FormGroup;
+  readonly dobDefaultDate: Date = (() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 15);
+    return d;
+  })();
 
   isDrawerFullScreen = false;
 
@@ -167,25 +172,98 @@ export class EmployeeManagement implements OnInit {
   // Change Reporting Manager Dialog
   showChangeManagerDialog = false;
   managerTargetEmployee: Employee | null = null;
-  selectedNewManagerId: number | null = null;
+  selectedNewManagerId: number | 'OTHER' | null = null;
+  customNewManagerName = '';
 
-  get reportingManagerOptions(): Array<{ label: string; value: number; name: string }> {
-    const excludeId = this.isEditMode && this.selectedEmployee
-      ? Number(this.selectedEmployee.id)
-      : (this.showChangeManagerDialog && this.managerTargetEmployee ? Number(this.managerTargetEmployee.id) : null);
+  reportingManagerOptions: Array<{ label: string; value: number | 'OTHER'; name: string }> = [];
+  dialogReportingManagerOptions: Array<{ label: string; value: number | 'OTHER'; name: string }> = [];
 
-    return (this.employees || [])
+  private buildReportingManagerList(excludeId: number | null): Array<{ label: string; value: number | 'OTHER'; name: string }> {
+    const companyEmployees = (this.employees || [])
       .filter(emp => Number(emp.id) !== excludeId && String(emp.status || 'ACTIVE').toUpperCase() !== 'INACTIVE')
       .map(emp => {
-        const name = emp.fullName || emp.full_name || 'Employee';
+        const name = String(emp.fullName || emp.full_name || 'Employee').trim();
         const code = emp.employeeCode || emp.emp_id || '';
         const desig = emp.designation ? ` • ${emp.designation}` : '';
         return {
           label: `${name}${code ? ` (${code}${desig})` : ''}`,
-          value: Number(emp.id),
+          value: Number(emp.id) as number | 'OTHER',
           name
         };
-      });
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    companyEmployees.push({
+      label: 'Other (Enter Manager Name Manually)',
+      value: 'OTHER',
+      name: ''
+    });
+
+    return companyEmployees;
+  }
+
+  private rebuildReportingManagerOptions(): void {
+    const drawerExcludeId = (this.isEditMode || this.isViewMode) && this.selectedEmployee
+      ? Number(this.selectedEmployee.id)
+      : null;
+    this.reportingManagerOptions = this.buildReportingManagerList(drawerExcludeId);
+
+    const dialogExcludeId = this.showChangeManagerDialog && this.managerTargetEmployee
+      ? Number(this.managerTargetEmployee.id)
+      : null;
+    this.dialogReportingManagerOptions = this.buildReportingManagerList(dialogExcludeId);
+  }
+
+  get isOtherReportingManagerSelected(): boolean {
+    return this.employeeForm.get('reportingManagerId')?.value === 'OTHER';
+  }
+
+  get isOtherDesignationSelected(): boolean {
+    return this.employeeForm.get('designation')?.value === 'Other';
+  }
+
+  get isOtherDepartmentSelected(): boolean {
+    return this.employeeForm.get('department')?.value === 'Other';
+  }
+
+  onCatalogSelect(field: 'designation' | 'department', selectedValue: unknown): void {
+    const customKey = field === 'designation' ? 'customDesignation' : 'customDepartment';
+    const customCtrl = this.employeeForm.get(customKey);
+    if (selectedValue === 'Other') {
+      customCtrl?.setValidators([Validators.required]);
+    } else {
+      customCtrl?.clearValidators();
+      customCtrl?.setValue('');
+    }
+    customCtrl?.updateValueAndValidity();
+  }
+
+  private resolveOptionOrOther(
+    rawValue: unknown,
+    options: Array<{ label: string; value: string }>
+  ): { selected: string; custom: string } {
+    const text = String(rawValue || '').trim();
+    if (!text) return { selected: '', custom: '' };
+    const norm = this.normalizeApiText(text).toLowerCase();
+    const match = options.find(
+      opt => opt.value !== 'Other' && (opt.value === text || this.normalizeApiText(opt.value).toLowerCase() === norm)
+    );
+    return match ? { selected: match.value, custom: '' } : { selected: 'Other', custom: text };
+  }
+
+  onReportingManagerSelect(selectedValue: number | 'OTHER' | null): void {
+    const customCtrl = this.employeeForm.get('reportingManager');
+    if (selectedValue === 'OTHER') {
+      customCtrl?.setValidators([Validators.required]);
+      if (typeof customCtrl?.value === 'string' && this.employees.some(e => (e.fullName || e.full_name || '').trim() === customCtrl.value.trim())) {
+        customCtrl.setValue('');
+      }
+    } else {
+      customCtrl?.clearValidators();
+      const matched = selectedValue ? this.employees.find(e => Number(e.id) === Number(selectedValue)) : null;
+      customCtrl?.setValue(matched ? String(matched.fullName || matched.full_name || '').trim() : '');
+    }
+    customCtrl?.updateValueAndValidity();
   }
 
   constructor(
@@ -200,8 +278,10 @@ export class EmployeeManagement implements OnInit {
       officialEmail: ['', [Validators.required, Validators.email]],
       mobileNumber: ['', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
       designation: ['', [Validators.required]],
+      customDesignation: [''],
       department: ['', [Validators.required]],
-      reportingManagerId: [null],
+      customDepartment: [''],
+      reportingManagerId: [null, [Validators.required]],
       reportingManager: [''],
       joiningDate: [null, [Validators.required]],
       dob: [null, [Validators.required]],
@@ -224,10 +304,26 @@ export class EmployeeManagement implements OnInit {
     this.showDrawer = true;
     this.isEditMode = false;
     this.selectedEmployee = null;
-    this.employeeForm.reset({ workLocation: 'OFFICE' });
+    this.employeeForm.reset({
+      workLocation: 'OFFICE',
+      reportingManagerId: null,
+      reportingManager: '',
+      customDesignation: '',
+      customDepartment: ''
+    });
+    ['reportingManager', 'customDesignation', 'customDepartment'].forEach((key) => {
+      const ctrl = this.employeeForm.get(key);
+      ctrl?.clearValidators();
+      ctrl?.updateValueAndValidity();
+    });
     this.employeeForm.get('dob')?.setValidators([Validators.required]);
     this.employeeForm.get('dob')?.updateValueAndValidity();
     this.employeeForm.enable();
+    if (this.employees.length === 0) {
+      this.loadAllData();
+    } else {
+      this.rebuildReportingManagerOptions();
+    }
   }
 
   closeDrawer(): void {
@@ -413,6 +509,7 @@ export class EmployeeManagement implements OnInit {
             e.fullName?.toLowerCase() !== 'sam super admin' &&
             e.officialEmail?.toLowerCase() !== 'superadmin@gmail.com'
           );
+          this.rebuildReportingManagerOptions();
           this.loading.set(false);
         },
         error: (err) => {
@@ -432,6 +529,7 @@ export class EmployeeManagement implements OnInit {
     this.isViewMode = false;
     this.isEditMode = true;
     this.selectedEmployee = employee;
+    this.rebuildReportingManagerOptions();
     this.patchForm(employee);
     this.employeeForm.enable();
   }
@@ -441,6 +539,7 @@ export class EmployeeManagement implements OnInit {
     this.isViewMode = true;
     this.isEditMode = false;
     this.selectedEmployee = employee;
+    this.rebuildReportingManagerOptions();
     this.patchForm(employee);
     this.employeeForm.disable();
   }
@@ -448,18 +547,27 @@ export class EmployeeManagement implements OnInit {
   private patchForm(employee: Employee): void {
     const dobVal = (employee as any).dob || (employee as any).dateOfBirth;
     const rawMgrId = employee.reportingManagerId ?? employee.reporting_manager_id ?? null;
-    const rawMgrName = employee.reportingManagerName || employee.reporting_manager_name || employee.reportingManager || '';
+    const rawMgrName = String(employee.reportingManagerName || employee.reporting_manager_name || employee.reportingManager || '').trim();
     const resolvedMgrId = rawMgrId
       ? Number(rawMgrId)
       : this.resolveReportingManagerId(rawMgrName);
+    const hasCompanyManager = !!(resolvedMgrId && this.employees.some(e => Number(e.id) === Number(resolvedMgrId)));
+    const dropdownMgrValue: number | 'OTHER' | null = hasCompanyManager
+      ? Number(resolvedMgrId)
+      : (rawMgrName ? 'OTHER' : null);
+
+    const desigState = this.resolveOptionOrOther(employee.designation, this.designationOptions);
+    const deptState = this.resolveOptionOrOther(employee.department, this.departmentOptions);
 
     this.employeeForm.patchValue({
       fullName: employee.fullName,
       officialEmail: employee.officialEmail,
       mobileNumber: employee.mobileNumber,
-      designation: employee.designation,
-      department: employee.department,
-      reportingManagerId: resolvedMgrId,
+      designation: desigState.selected,
+      customDesignation: desigState.custom,
+      department: deptState.selected,
+      customDepartment: deptState.custom,
+      reportingManagerId: dropdownMgrValue,
       reportingManager: rawMgrName,
       joiningDate: employee.joiningDate ? new Date(employee.joiningDate) : null,
       dob: dobVal ? new Date(dobVal) : null,
@@ -467,25 +575,51 @@ export class EmployeeManagement implements OnInit {
       employmentType: employee.employmentType,
       workLocation: employee.workLocation,
     });
+    this.onCatalogSelect('designation', desigState.selected);
+    if (desigState.custom) {
+      this.employeeForm.patchValue({ customDesignation: desigState.custom });
+    }
+    this.onCatalogSelect('department', deptState.selected);
+    if (deptState.custom) {
+      this.employeeForm.patchValue({ customDepartment: deptState.custom });
+    }
+    const customCtrl = this.employeeForm.get('reportingManager');
+    if (dropdownMgrValue === 'OTHER') {
+      customCtrl?.setValidators([Validators.required]);
+    } else {
+      customCtrl?.clearValidators();
+    }
+    customCtrl?.updateValueAndValidity();
   }
 
   private getPayloadFromForm(): CreateEmployeeRequest {
     const formValue = this.employeeForm.getRawValue();
-    const selectedMgrId = formValue.reportingManagerId ? Number(formValue.reportingManagerId) : null;
+    const isOther = formValue.reportingManagerId === 'OTHER';
+    const selectedMgrId = !isOther && formValue.reportingManagerId ? Number(formValue.reportingManagerId) : null;
     const matchedMgr = selectedMgrId
       ? this.employees.find(emp => Number(emp.id) === selectedMgrId)
       : null;
-    const reportingManagerName = matchedMgr
-      ? String(matchedMgr.fullName || matchedMgr.full_name || '').trim()
-      : String(formValue.reportingManager || '').trim();
-    const reportingManagerId = selectedMgrId ?? this.resolveReportingManagerId(reportingManagerName);
+    const reportingManagerName = isOther
+      ? String(formValue.reportingManager || '').trim()
+      : (matchedMgr
+        ? String(matchedMgr.fullName || matchedMgr.full_name || '').trim()
+        : String(formValue.reportingManager || '').trim());
+    const reportingManagerId = isOther
+      ? null
+      : (selectedMgrId ?? this.resolveReportingManagerId(reportingManagerName));
+    const designation = formValue.designation === 'Other'
+      ? String(formValue.customDesignation || '').trim()
+      : this.normalizeApiText(formValue.designation);
+    const department = formValue.department === 'Other'
+      ? String(formValue.customDepartment || '').trim()
+      : String(formValue.department || '').trim();
 
     return {
       fullName: String(formValue.fullName || '').trim(),
       officialEmail: String(formValue.officialEmail || '').trim(),
       mobileNumber: String(formValue.mobileNumber || '').trim(),
-      designation: this.normalizeApiText(formValue.designation),
-      department: String(formValue.department || '').trim(),
+      designation,
+      department,
       reportingManager: reportingManagerName,
       reportingManagerName: reportingManagerName,
       reporting_manager_name: reportingManagerName,
@@ -504,22 +638,40 @@ export class EmployeeManagement implements OnInit {
   openChangeManagerDialog(employee: Employee): void {
     this.managerTargetEmployee = employee;
     const rawMgrId = employee.reportingManagerId ?? employee.reporting_manager_id ?? null;
-    const rawMgrName = employee.reportingManagerName || employee.reporting_manager_name || employee.reportingManager || '';
-    this.selectedNewManagerId = rawMgrId ? Number(rawMgrId) : this.resolveReportingManagerId(rawMgrName);
+    const rawMgrName = String(employee.reportingManagerName || employee.reporting_manager_name || employee.reportingManager || '').trim();
+    const resolvedId = rawMgrId ? Number(rawMgrId) : this.resolveReportingManagerId(rawMgrName);
+    const hasMatch = !!(resolvedId && this.employees.some(e => Number(e.id) === Number(resolvedId)));
+    this.selectedNewManagerId = hasMatch ? Number(resolvedId) : (rawMgrName ? 'OTHER' : null);
+    this.customNewManagerName = hasMatch ? '' : rawMgrName;
     this.showChangeManagerDialog = true;
+    this.rebuildReportingManagerOptions();
   }
 
   saveReportingManagerChange(): void {
     if (!this.managerTargetEmployee) return;
-    const selectedMgr = this.selectedNewManagerId
+    const isOther = this.selectedNewManagerId === 'OTHER';
+    const trimmedCustom = String(this.customNewManagerName || '').trim();
+    if (isOther && !trimmedCustom) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Manager Name Required',
+        detail: 'Please enter the reporting manager name.'
+      });
+      return;
+    }
+
+    const selectedMgr = !isOther && this.selectedNewManagerId
       ? this.employees.find(e => Number(e.id) === Number(this.selectedNewManagerId))
       : null;
-    const managerName = selectedMgr ? (selectedMgr.fullName || selectedMgr.full_name || '') : null;
+    const managerId = isOther ? null : (this.selectedNewManagerId ? Number(this.selectedNewManagerId) : null);
+    const managerName = isOther
+      ? trimmedCustom
+      : (selectedMgr ? (selectedMgr.fullName || selectedMgr.full_name || '') : null);
 
     this.loading.set(true);
     this.employeeService
       .updateReportingManager(this.managerTargetEmployee.id, {
-        reportingManagerId: this.selectedNewManagerId ? Number(this.selectedNewManagerId) : null,
+        reportingManagerId: managerId,
         reportingManagerName: managerName
       })
       .pipe(takeUntilDestroyed(this.destroyRef))

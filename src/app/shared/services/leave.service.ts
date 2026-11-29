@@ -8,6 +8,7 @@ export interface LeaveRequest {
   company_id: number;
   employee_id: number;
   leave_type: string;
+  session?: string;
   start_date: string;
   end_date: string;
   reason: string;
@@ -27,6 +28,13 @@ export class LeaveService {
   getLeaves(selfOnly: boolean = false): Observable<{ success: boolean; data: LeaveRequest[] }> {
     const url = selfOnly ? `${this.apiBase}/api/leaves?self=true` : `${this.apiBase}/api/leaves`;
     return this.http.get<{ success: boolean; data: LeaveRequest[] }>(url);
+  }
+
+  getShortLeaves(employeeId?: number | string): Observable<{ success: boolean; data: any[] }> {
+    const url = employeeId
+      ? `${this.apiBase}/api/short-leaves?employeeId=${employeeId}`
+      : `${this.apiBase}/api/short-leaves`;
+    return this.http.get<{ success: boolean; data: any[] }>(url);
   }
 
   getTeamLeaves(): Observable<{ success: boolean; data: LeaveRequest[] }> {
