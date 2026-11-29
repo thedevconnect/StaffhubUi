@@ -34,7 +34,11 @@ export class ShortLeaveService {
     return this.http.get<{ success: boolean; data: ShortLeaveRequest[] }>(url);
   }
 
-  createShortLeave(data: { leave_date: string; session: string; reason: string; to_mail?: string }): Observable<any> {
+  getTeamShortLeaves(): Observable<{ success: boolean; data: ShortLeaveRequest[] }> {
+    return this.http.get<{ success: boolean; data: ShortLeaveRequest[] }>(`${this.apiBase}/api/short-leaves/team`);
+  }
+
+  createShortLeave(data: { leave_date: string; session: string; reason: string; to_mail?: string; employee_id?: number | string; autoApprove?: boolean }): Observable<any> {
     return this.http.post<any>(`${this.apiBase}/api/short-leaves`, data);
   }
 

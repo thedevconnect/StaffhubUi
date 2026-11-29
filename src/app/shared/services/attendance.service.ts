@@ -155,8 +155,24 @@ export class AttendanceService {
     return this.http.get<any>(`${this.apiBase}/api/attendance-regularization?page=${page}&limit=${limit}&status=${status}&search=${search}`);
   }
 
-  updateRegularizationStatus(requestId: number | string, status: 'Approved' | 'Rejected', hrRemarks?: string): Observable<any> {
-    return this.http.put<any>(`${this.apiBase}/api/attendance-regularization/${requestId}/status`, { status, hrRemarks });
+  getTeamRegularizations(page: number = 1, limit: number = 100, status: string = 'All', search: string = ''): Observable<any> {
+    const statusParam = status === 'All' ? '' : status;
+    return this.http.get<any>(`${this.apiBase}/api/attendance-regularization/team-requests?page=${page}&limit=${limit}&status=${encodeURIComponent(statusParam)}&search=${encodeURIComponent(search)}`);
+  }
+
+  updateRegularizationStatus(
+    requestId: number | string,
+    status: 'Approved' | 'Rejected',
+    hrRemarks?: string,
+    managerRemarks?: string,
+    actionAs?: 'manager' | 'hr'
+  ): Observable<any> {
+    return this.http.put<any>(`${this.apiBase}/api/attendance-regularization/${requestId}/status`, {
+      status,
+      hrRemarks,
+      managerRemarks,
+      actionAs
+    });
   }
 
   getRegularizationHistory(id: number | string): Observable<any> {

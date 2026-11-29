@@ -1,4 +1,5 @@
 <p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
 
 <!-- Top Breadcrumb & Action Header Bar -->
 <div
@@ -85,7 +86,8 @@
   <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
     <app-table-template [data]="filteredExpenseClaims" [columns]="columns" [tabs]="statusTabs"
       [activeTab]="activeStatusTab" (tabChange)="onStatusTabChange($event)" [isLoading]="loading()"
-      exportFileName="Expense_Claims" (refresh)="loadClaims()" [cellTemplates]="{
+      exportFileName="Expense_Claims" (refresh)="loadClaims()" [tableActions]="[]" [actionTemplate]="actionsTpl"
+      (actionClicked)="onActionClicked($event)" [cellTemplates]="{
         requestNo: requestNoTpl,
         employeeName: empNameTpl,
         submitFor: submitForTpl,
@@ -94,8 +96,7 @@
         purpose: purposeTpl,
         totalAmount: totalAmountTpl,
         billPhoto: billPhotoTpl,
-        status: statusTpl,
-        actions: actionsTpl
+        status: statusTpl
       }">
     </app-table-template>
   </div>
@@ -172,16 +173,29 @@
 
   <ng-template #actionsTpl let-item>
     <div class="flex items-center justify-end gap-1">
-      <p-button (onClick)="viewClaimDetails(item)" icon="pi pi-eye" styleClass="p-button-text p-button-sm p-button-info"
-        pTooltip="View Details"></p-button>
-      <p-button *ngIf="item.status === 'PENDING' || isHR" (onClick)="editClaim(item)" icon="pi pi-pencil"
-        styleClass="p-button-text p-button-sm p-button-secondary" pTooltip="Edit Claim"></p-button>
-      <p-button *ngIf="isHR && item.status === 'PENDING'" (onClick)="updateStatus(item.id, 'APPROVED')"
-        icon="pi pi-check" styleClass="p-button-text p-button-sm p-button-success" pTooltip="Approve"></p-button>
-      <p-button *ngIf="isHR && item.status === 'PENDING'" (onClick)="updateStatus(item.id, 'REJECTED')"
-        icon="pi pi-times" styleClass="p-button-text p-button-sm p-button-danger" pTooltip="Reject"></p-button>
-      <p-button *ngIf="item.status === 'PENDING' || isHR" (onClick)="deleteClaim(item.id)" icon="pi pi-trash"
-        styleClass="p-button-text p-button-sm p-button-danger" pTooltip="Delete"></p-button>
+      <button type="button" (click)="viewClaimDetails(item)"
+        class="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg transition cursor-pointer" pTooltip="View Details">
+        <i class="pi pi-eye text-xs"></i>
+      </button>
+      <button *ngIf="(item.status || '').toUpperCase() === 'PENDING' || isHR" type="button" (click)="editClaim(item)"
+        class="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer" pTooltip="Edit Claim">
+        <i class="pi pi-pencil text-xs"></i>
+      </button>
+      <button *ngIf="isHR && (item.status || '').toUpperCase() === 'PENDING'" type="button"
+        (click)="updateStatus(item.id, 'APPROVED')"
+        class="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition cursor-pointer" pTooltip="Approve">
+        <i class="pi pi-check text-xs"></i>
+      </button>
+      <button *ngIf="isHR && (item.status || '').toUpperCase() === 'PENDING'" type="button"
+        (click)="updateStatus(item.id, 'REJECTED')"
+        class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer" pTooltip="Reject">
+        <i class="pi pi-times text-xs"></i>
+      </button>
+      <button *ngIf="(item.status || '').toUpperCase() === 'PENDING' || isHR" type="button"
+        (click)="deleteClaim(item.id)"
+        class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer" pTooltip="Delete">
+        <i class="pi pi-trash text-xs"></i>
+      </button>
     </div>
   </ng-template>
 
@@ -548,7 +562,7 @@
             class="px-6 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-md cursor-pointer flex items-center gap-2">
             <i class="pi pi-send" *ngIf="!submitting()"></i>
             <i class="pi pi-spin pi-spinner" *ngIf="submitting()"></i>
-            <span>{{ submitting() ? 'Submitting...' : 'Submit Claim Request' }}</span>
+            <span>{{ submitting() ? (editingClaimId ? 'Updating...' : 'Submitting...') : (editingClaimId ? 'Update Claim Request' : 'Submit Claim Request') }}</span>
           </button>
         </div>
 
@@ -602,8 +616,9 @@
           <div *ngFor="let item of selectedClaim.items"
             class="flex items-center justify-between text-xs bg-slate-50 p-2 rounded">
             <div>
-              <span class="font-bold text-slate-800">{{ item.expense_type || item.type }}</span>
-              <span class="text-slate-500 block text-[11px]">{{ item.details }}</span>
+              <span class="font-bold text-slate-800">{{ item.category || item.expense_type || item.type }}</span>
+              <span *ngIf="item.travel_by" class="text-slate-600 text-[11px] ml-1">({{ item.travel_by }})</span>
+              <span class="text-slate-500 block text-[11px]">{{ item.details || ((item.travel_from && item.travel_to) ? (item.travel_from + ' → ' + item.travel_to) : '') }}</span>
             </div>
             <span class="font-extrabold text-emerald-700">₹{{ item.amount | number:'1.2-2' }}</span>
           </div>

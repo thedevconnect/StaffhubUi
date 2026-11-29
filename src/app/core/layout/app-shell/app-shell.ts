@@ -15,6 +15,7 @@ import { superadminRoutes } from '../../../routes/superadmin.routes';
 import { payrollRoutes } from '../../../routes/payroll.routes';
 
 import { UserProfileService } from '../../../shared/services/user-profile.service';
+import { EmployeeManagementService } from '../../../shared/services/employee-management.service';
 
 @Component({
   selector: 'app-shell',
@@ -53,6 +54,7 @@ export class AppShell implements OnInit {
 
   readonly dynamicMenuItems = signal<SidebarMenuItem[]>([]);
   readonly searchQuery = signal<string>('');
+  readonly isReportingManager = signal<boolean>(false);
   readonly filteredMenuItems = computed(() =>
     this.filterMenuItems(this.dynamicMenuItems(), this.searchQuery()),
   );
@@ -60,6 +62,7 @@ export class AppShell implements OnInit {
   constructor(
     private readonly authService: AuthService,
     private readonly userProfileService: UserProfileService,
+    private readonly employeeManagementService: EmployeeManagementService,
     private readonly messageService: MessageService,
     private readonly confirmationService: ConfirmationService,
     private readonly router: Router,
@@ -69,6 +72,13 @@ export class AppShell implements OnInit {
     this.fetchUserSidebar();
     if (this.authService.isAuthenticated()) {
       this.userProfileService.getUserProfile().subscribe({ error: () => {} });
+      this.employeeManagementService.getMyTeam().subscribe({
+        next: (res) => {
+          this.isReportingManager.set(!!res?.isReportingManager);
+          this.fetchUserSidebar();
+        },
+        error: () => {}
+      });
     }
   }
 
@@ -103,6 +113,7 @@ export class AppShell implements OnInit {
 
     if (rawRoleId === 'ess') {
       const essSubmenus: SidebarMenuItem[] = [];
+      const teamSubmenus: SidebarMenuItem[] = [];
       const exitSubmenus: SidebarMenuItem[] = [];
       const standaloneMenus: SidebarMenuItem[] = [];
 
@@ -117,7 +128,13 @@ export class AppShell implements OnInit {
         };
 
         const pathLower = route.path.toLowerCase();
-        if (pathLower.includes('resignation') || pathLower.includes('exit')) {
+        if (
+          pathLower === 'reportings-attendance' ||
+          pathLower === 'team-regularizations' ||
+          pathLower === 'team-leaves'
+        ) {
+          teamSubmenus.push(item);
+        } else if (pathLower.includes('resignation') || pathLower.includes('exit')) {
           exitSubmenus.push(item);
         } else if (
           pathLower.includes('expense') ||
@@ -134,6 +151,9 @@ export class AppShell implements OnInit {
       });
 
       if (essSubmenus.length > 0) menus.push({ label: 'ESS', icon: 'pi-user', isOpen: false, children: essSubmenus });
+      if (this.isReportingManager() && teamSubmenus.length > 0) {
+        menus.push({ label: 'My Team', icon: 'pi-users', isOpen: true, children: teamSubmenus });
+      }
       if (exitSubmenus.length > 0) menus.push({ label: 'Exit', icon: 'pi-times-circle', isOpen: false, children: exitSubmenus });
       menus.push(...standaloneMenus);
     } else if (rawRoleId === 'hr_admin' || rawRoleId === 'hradmin') {

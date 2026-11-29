@@ -53,7 +53,7 @@
           <th class="py-3.5 px-4 text-center">Earned Leave (EL)<br/><span class="text-[9px] text-emerald-600 font-bold lowercase">+1.0 / mo</span></th>
           <th class="py-3.5 px-4 text-center">Casual Leave (CL)<br/><span class="text-[9px] text-blue-600 font-bold lowercase">+0.5 / mo</span></th>
           <th class="py-3.5 px-4 text-center">Sick Leave (SL)</th>
-          <th class="py-3.5 px-4 text-center">Parental Leave (PL)</th>
+          <th class="py-3.5 px-4 text-center">Maternity / Paternity</th>
           <th class="py-3.5 px-4 text-center">Loss of Pay (LOP)</th>
           <th class="py-3.5 px-4 text-center">Total Balance</th>
           <th class="py-3.5 px-4 text-right">Actions</th>
@@ -91,10 +91,16 @@
               {{ emp.summary?.sickLeave?.remaining || 0 }}
             </span>
           </td>
-          <!-- PL -->
+          <!-- Maternity / Paternity / Parental -->
           <td class="py-3.5 px-4 text-center">
-            <span class="font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-100">
-              {{ emp.summary?.parentalLeave?.remaining !== undefined ? emp.summary?.parentalLeave?.remaining : 5 }}
+            <span *ngIf="emp.gender === 'FEMALE'" class="font-bold text-pink-700 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-100">
+              {{ emp.summary?.maternityLeave?.available ?? emp.summary?.maternityLeave?.remaining ?? 182 }} <span class="text-[9px] font-normal">Mat</span>
+            </span>
+            <span *ngIf="emp.gender === 'MALE'" class="font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100">
+              {{ emp.summary?.paternityLeave?.available ?? emp.summary?.paternityLeave?.remaining ?? 5 }} <span class="text-[9px] font-normal">Pat</span>
+            </span>
+            <span *ngIf="emp.gender !== 'FEMALE' && emp.gender !== 'MALE'" class="font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-100">
+              {{ emp.summary?.parentalLeave?.available ?? emp.summary?.parentalLeave?.remaining ?? 5 }} <span class="text-[9px] font-normal">Par</span>
             </span>
           </td>
           <!-- LOP -->
@@ -177,7 +183,19 @@
                class="text-sm p-2.5 rounded-xl border border-amber-200 focus:outline-none focus:border-amber-500 bg-amber-50/30" />
       </div>
 
-      <div class="flex flex-col gap-1.5">
+      <div *ngIf="selectedEmp.gender === 'FEMALE'" class="flex flex-col gap-1.5">
+        <label class="text-[11px] font-black uppercase text-pink-700">Maternity Leave (ML)</label>
+        <input type="number" step="0.5" [(ngModel)]="editForm.maternityLeave"
+               class="text-sm p-2.5 rounded-xl border border-pink-200 focus:outline-none focus:border-pink-500 bg-pink-50/30" />
+      </div>
+
+      <div *ngIf="selectedEmp.gender === 'MALE'" class="flex flex-col gap-1.5">
+        <label class="text-[11px] font-black uppercase text-indigo-700">Paternity Leave (PL)</label>
+        <input type="number" step="0.5" [(ngModel)]="editForm.paternityLeave"
+               class="text-sm p-2.5 rounded-xl border border-indigo-200 focus:outline-none focus:border-indigo-500 bg-indigo-50/30" />
+      </div>
+
+      <div *ngIf="selectedEmp.gender !== 'FEMALE' && selectedEmp.gender !== 'MALE'" class="flex flex-col gap-1.5">
         <label class="text-[11px] font-black uppercase text-purple-700">Parental Leave (PL)</label>
         <input type="number" step="0.5" [(ngModel)]="editForm.parentalLeave"
                class="text-sm p-2.5 rounded-xl border border-purple-200 focus:outline-none focus:border-purple-500 bg-purple-50/30" />

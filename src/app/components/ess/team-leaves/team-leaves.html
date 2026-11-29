@@ -1,0 +1,501 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<!-- Page Header -->
+<div class="flex flex-wrap items-center justify-between gap-2 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-4 px-4 md:px-6 py-2">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex items-center gap-2">
+    <p-button (click)="openApplyShortLeaveDrawer()" label="Add Short Leave" icon="pi pi-clock" [outlined]="true"
+      styleClass="p-button-sm rounded-lg text-xs font-semibold"></p-button>
+    <p-button (click)="openApplyLeaveDrawer()" label="Apply Leave for Team" icon="pi pi-plus"
+      styleClass="p-button-sm rounded-lg text-xs font-semibold" [raised]="true"></p-button>
+  </div>
+</div>
+
+<div class="space-y-6">
+  <!-- Title & Section Switcher -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Team Leave & Approvals</h2>
+      <p class="text-xs text-slate-500 mt-0.5">
+        Approve leave & short leave requests, view team leave balances, and apply leave on behalf of direct reportees.
+      </p>
+    </div>
+
+    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold">
+      <button type="button" (click)="activeSection = 'leaves'"
+        [class]="activeSection === 'leaves' ? 'bg-white text-indigo-700 shadow-2xs rounded-lg px-3.5 py-1.5 cursor-pointer' : 'text-slate-600 px-3.5 py-1.5 hover:text-slate-900 cursor-pointer'">
+        Leave Requests ({{ pendingLeavesCount }})
+      </button>
+      <button type="button" (click)="activeSection = 'shortLeaves'"
+        [class]="activeSection === 'shortLeaves' ? 'bg-white text-indigo-700 shadow-2xs rounded-lg px-3.5 py-1.5 cursor-pointer' : 'text-slate-600 px-3.5 py-1.5 hover:text-slate-900 cursor-pointer'">
+        Short Leave ({{ pendingShortLeavesCount }})
+      </button>
+      <button type="button" (click)="activeSection = 'balances'"
+        [class]="activeSection === 'balances' ? 'bg-white text-indigo-700 shadow-2xs rounded-lg px-3.5 py-1.5 cursor-pointer' : 'text-slate-600 px-3.5 py-1.5 hover:text-slate-900 cursor-pointer'">
+        Team Balances
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white p-4 rounded-2xl border border-indigo-100 shadow-2xs flex items-center justify-between">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Direct Reportees</span>
+        <div class="text-2xl font-black text-slate-900 mt-1">{{ teamMembers.length }}</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <i class="pi pi-users"></i>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-amber-100 shadow-2xs flex items-center justify-between">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Pending Leaves</span>
+        <div class="text-2xl font-black text-slate-900 mt-1">{{ pendingLeavesCount }}</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+        <i class="pi pi-clock"></i>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs flex items-center justify-between">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Approved Leaves</span>
+        <div class="text-2xl font-black text-slate-900 mt-1">{{ approvedLeavesCount }}</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <i class="pi pi-check-circle"></i>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-purple-100 shadow-2xs flex items-center justify-between">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-purple-600">Pending Short Leaves</span>
+        <div class="text-2xl font-black text-slate-900 mt-1">{{ pendingShortLeavesCount }}</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+        <i class="pi pi-stopwatch"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: Leave Requests -->
+  <div *ngIf="activeSection === 'leaves'" class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+    <app-table-template
+      [columns]="leaveColumns"
+      [data]="filteredLeaveRequests"
+      [tabs]="leaveStatusTabs"
+      [activeTab]="leaveActiveTab"
+      (tabChange)="onLeaveTabChange($event)"
+      [isLoading]="isLoadingLeaves"
+      [showExport]="true"
+      exportFileName="Team_Leave_Requests"
+      (refresh)="loadTeamLeaves()"
+      [tableActions]="[]"
+      [actionTemplate]="leaveActionTpl"
+      [cellTemplates]="{
+        employeeName: leaveEmpTpl,
+        status: leaveStatusTpl,
+        reason: leaveReasonTpl
+      }"
+      emptyMessage="No team leave applications found"
+      emptyIcon="pi pi-calendar">
+      <ng-template #leaveEmpTpl let-row>
+        <div>
+          <div class="font-bold text-slate-900 text-xs">{{ row.employeeName }}</div>
+          <div class="text-[10px] text-slate-400">{{ row.employeeCode }} • {{ row.department }}</div>
+        </div>
+      </ng-template>
+      <ng-template #leaveReasonTpl let-row>
+        <div class="text-xs text-slate-600 max-w-xs truncate" [title]="row.reason">{{ row.reason }}</div>
+      </ng-template>
+      <ng-template #leaveStatusTpl let-row>
+        <p-tag [value]="row.status" [severity]="getStatusSeverity(row.status)"></p-tag>
+      </ng-template>
+      <ng-template #leaveActionTpl let-row>
+        <div class="flex items-center justify-end gap-1.5">
+          <button (click)="viewLeaveDetails(row)" type="button"
+            class="p-1.5 text-slate-500 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 border border-slate-200 rounded-lg cursor-pointer"
+            title="View Details & History">
+            <i class="pi pi-eye text-xs"></i>
+          </button>
+          <button *ngIf="(row.status || '').toUpperCase() === 'PENDING'" (click)="triggerLeaveAction(row, 'Approve')" type="button"
+            class="p-1.5 text-emerald-600 hover:text-white bg-emerald-50 hover:bg-emerald-600 border border-emerald-200 rounded-lg cursor-pointer"
+            title="Approve">
+            <i class="pi pi-check text-xs"></i>
+          </button>
+          <button *ngIf="(row.status || '').toUpperCase() === 'PENDING'" (click)="triggerLeaveAction(row, 'Reject')" type="button"
+            class="p-1.5 text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200 rounded-lg cursor-pointer"
+            title="Reject">
+            <i class="pi pi-times text-xs"></i>
+          </button>
+        </div>
+      </ng-template>
+    </app-table-template>
+  </div>
+
+  <!-- SECTION 2: Short Leaves -->
+  <div *ngIf="activeSection === 'shortLeaves'" class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+    <app-table-template
+      [columns]="shortLeaveColumns"
+      [data]="filteredShortLeaveRequests"
+      [tabs]="shortLeaveTabs"
+      [activeTab]="shortLeaveActiveTab"
+      (tabChange)="onShortLeaveTabChange($event)"
+      [isLoading]="isLoadingShortLeaves"
+      [showExport]="true"
+      exportFileName="Team_Short_Leaves"
+      (refresh)="loadTeamShortLeaves()"
+      [tableActions]="[]"
+      [actionTemplate]="shortLeaveActionTpl"
+      [cellTemplates]="{
+        status: slStatusTpl,
+        reason: slReasonTpl
+      }"
+      emptyMessage="No team short leave requests found"
+      emptyIcon="pi pi-clock">
+      <ng-template #slReasonTpl let-row>
+        <div class="text-xs text-slate-600 max-w-xs truncate" [title]="row.reason">{{ row.reason }}</div>
+      </ng-template>
+      <ng-template #slStatusTpl let-row>
+        <p-tag [value]="row.status" [severity]="getStatusSeverity(row.status)"></p-tag>
+      </ng-template>
+      <ng-template #shortLeaveActionTpl let-row>
+        <div class="flex items-center justify-end gap-1.5">
+          <button *ngIf="(row.status || '').toUpperCase() === 'PENDING'" (click)="approveShortLeave(row)" type="button"
+            class="p-1.5 text-emerald-600 hover:text-white bg-emerald-50 hover:bg-emerald-600 border border-emerald-200 rounded-lg cursor-pointer"
+            title="Approve Short Leave">
+            <i class="pi pi-check text-xs"></i>
+          </button>
+          <button *ngIf="(row.status || '').toUpperCase() === 'PENDING'" (click)="rejectShortLeave(row)" type="button"
+            class="p-1.5 text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200 rounded-lg cursor-pointer"
+            title="Reject Short Leave">
+            <i class="pi pi-times text-xs"></i>
+          </button>
+        </div>
+      </ng-template>
+    </app-table-template>
+  </div>
+
+  <!-- SECTION 3: Team Leave Balances -->
+  <div *ngIf="activeSection === 'balances'" class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+      <div>
+        <h3 class="text-sm font-bold text-slate-800">Direct Reportees Leave Balance Overview</h3>
+        <p class="text-xs text-slate-500">Available, taken, and pending leave balances for your team.</p>
+      </div>
+      <p-button (click)="loadTeamBalances()" icon="pi pi-refresh" [outlined]="true" size="small"
+        styleClass="p-button-sm p-button-secondary rounded-lg"></p-button>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead class="bg-slate-50 text-slate-600 font-bold uppercase border-b border-slate-200">
+          <tr>
+            <th class="p-3.5">Employee</th>
+            <th class="p-3.5 text-center">Earned Leave (EL)</th>
+            <th class="p-3.5 text-center">Casual Leave (CL)</th>
+            <th class="p-3.5 text-center">Sick Leave (SL)</th>
+            <th class="p-3.5 text-center">Parental Leave (PL)</th>
+            <th class="p-3.5 text-center">LOP Taken</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr *ngIf="teamBalances.length === 0">
+            <td colspan="6" class="p-6 text-center text-slate-400 italic">No direct reportees found.</td>
+          </tr>
+          <tr *ngFor="let item of teamBalances" class="hover:bg-slate-50/70">
+            <td class="p-3.5">
+              <div class="font-bold text-slate-800">{{ item.employeeName }}</div>
+              <div class="text-[11px] text-slate-400">{{ item.employeeCode }} • {{ item.designation }}</div>
+            </td>
+            <td class="p-3.5 text-center">
+              <span class="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                {{ item.summary?.earnedLeave?.remaining ?? 0 }}
+              </span>
+              <div class="text-[10px] text-slate-400 mt-0.5">Taken: {{ item.summary?.earnedLeave?.taken ?? 0 }}</div>
+            </td>
+            <td class="p-3.5 text-center">
+              <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+                {{ item.summary?.casualLeave?.remaining ?? 0 }}
+              </span>
+              <div class="text-[10px] text-slate-400 mt-0.5">Taken: {{ item.summary?.casualLeave?.taken ?? 0 }}</div>
+            </td>
+            <td class="p-3.5 text-center">
+              <span class="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                {{ item.summary?.sickLeave?.remaining ?? 0 }}
+              </span>
+              <div class="text-[10px] text-slate-400 mt-0.5">Taken: {{ item.summary?.sickLeave?.taken ?? 0 }}</div>
+            </td>
+            <td class="p-3.5 text-center">
+              <span class="font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full">
+                {{ item.summary?.parentalLeave?.remaining ?? 0 }}
+              </span>
+            </td>
+            <td class="p-3.5 text-center font-bold text-rose-600">
+              {{ item.summary?.lossOfPay?.taken ?? 0 }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Apply Leave for Team Member Drawer -->
+<p-drawer [(visible)]="applyLeaveDrawerVisible" position="right" [modal]="true"
+  [style]="{ width: '100%', maxWidth: '540px' }" styleClass="modern-drawer">
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <i class="pi pi-calendar-plus"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Apply Leave for Team Member</h3>
+        <p class="text-xs text-slate-400">Add leave on behalf of your direct reportee</p>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <form [formGroup]="applyLeaveForm" class="space-y-4 pt-3 pb-10">
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold text-slate-700">Team Member <span class="text-rose-500">*</span></label>
+        <p-select [options]="teamMembers" formControlName="employeeId" optionLabel="label" optionValue="value"
+          (onChange)="onTeamMemberSelectedForLeave($event.value)"
+          placeholder="Select direct reportee" [filter]="true" filterBy="label" appendTo="body" class="w-full"></p-select>
+      </div>
+
+      <!-- Selected Member Balance Strip -->
+      <div *ngIf="selectedMemberBalance" class="grid grid-cols-4 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center text-[11px]">
+        <div>
+          <span class="text-slate-400 block">EL Bal</span>
+          <strong class="text-emerald-700">{{ selectedMemberBalance.earnedLeave?.available ?? selectedMemberBalance.earnedLeave?.remaining ?? 0 }}</strong>
+        </div>
+        <div>
+          <span class="text-slate-400 block">CL Bal</span>
+          <strong class="text-indigo-700">{{ selectedMemberBalance.casualLeave?.available ?? selectedMemberBalance.casualLeave?.remaining ?? 0 }}</strong>
+        </div>
+        <div>
+          <span class="text-slate-400 block">SL Bal</span>
+          <strong class="text-amber-700">{{ selectedMemberBalance.sickLeave?.available ?? selectedMemberBalance.sickLeave?.remaining ?? 0 }}</strong>
+        </div>
+        <div *ngIf="selectedMemberBalance.gender === 'FEMALE'">
+          <span class="text-slate-400 block">Maternity</span>
+          <strong class="text-pink-700">{{ selectedMemberBalance.maternityLeave?.available ?? 0 }}</strong>
+        </div>
+        <div *ngIf="selectedMemberBalance.gender === 'MALE'">
+          <span class="text-slate-400 block">Paternity</span>
+          <strong class="text-sky-700">{{ selectedMemberBalance.paternityLeave?.available ?? 0 }}</strong>
+        </div>
+        <div *ngIf="selectedMemberBalance.gender !== 'FEMALE' && selectedMemberBalance.gender !== 'MALE'">
+          <span class="text-slate-400 block">Parental</span>
+          <strong class="text-purple-700">{{ selectedMemberBalance.parentalLeave?.available ?? 0 }}</strong>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-slate-700">Leave Type <span class="text-rose-500">*</span></label>
+          <p-select [options]="leaveTypeOptions" formControlName="leaveType" optionLabel="label" optionValue="value"
+            optionDisabled="disabled" appendTo="body" class="w-full"></p-select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-slate-700">Session <span class="text-rose-500">*</span></label>
+          <p-select [options]="sessionOptions" formControlName="session" optionLabel="label" optionValue="value"
+            (onChange)="onTeamLeaveDatesOrSessionChanged()" appendTo="body" class="w-full"></p-select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-slate-700">From Date <span class="text-rose-500">*</span></label>
+          <p-datepicker formControlName="startDate" dateFormat="yy-mm-dd" [showIcon]="true"
+            (onSelect)="onTeamLeaveDatesOrSessionChanged()" appendTo="body" class="w-full"></p-datepicker>
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-slate-700">To Date <span class="text-rose-500">*</span></label>
+          <p-datepicker formControlName="endDate" dateFormat="yy-mm-dd" [showIcon]="true"
+            (onSelect)="onTeamLeaveDatesOrSessionChanged()" appendTo="body" class="w-full"></p-datepicker>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold text-slate-700">Reason (10-200 chars) <span class="text-rose-500">*</span></label>
+        <textarea pTextarea formControlName="reason" rows="3" maxlength="200"
+          placeholder="Enter reason for leave..." class="w-full text-sm"></textarea>
+      </div>
+
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+        <label class="flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
+          <input type="checkbox" formControlName="autoApprove" class="rounded border-emerald-300 text-emerald-600">
+          Approve immediately as Reporting Manager
+        </label>
+        <input *ngIf="applyLeaveForm.get('autoApprove')?.value" type="text" formControlName="remarks"
+          placeholder="Approval remarks"
+          class="w-full rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs text-slate-700">
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <p-button label="Cancel" (click)="applyLeaveDrawerVisible = false" styleClass="p-button-text p-button-secondary text-xs"></p-button>
+      <p-button label="Submit Leave" icon="pi pi-check" (click)="submitTeamLeave()"
+        [loading]="isSubmittingLeave" styleClass="rounded-xl text-xs font-bold"></p-button>
+    </div>
+  </ng-template>
+</p-drawer>
+
+<!-- Apply Short Leave for Team Member Drawer -->
+<p-drawer [(visible)]="applyShortLeaveDrawerVisible" position="right" [modal]="true"
+  [style]="{ width: '100%', maxWidth: '480px' }" styleClass="modern-drawer">
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+        <i class="pi pi-clock"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Add Short Leave (2 Hours)</h3>
+        <p class="text-xs text-slate-400">Apply short leave for a direct reportee</p>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <form [formGroup]="applyShortLeaveForm" class="space-y-4 pt-3 pb-10">
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold text-slate-700">Team Member <span class="text-rose-500">*</span></label>
+        <p-select [options]="teamMembers" formControlName="employeeId" optionLabel="label" optionValue="value"
+          placeholder="Select direct reportee" [filter]="true" filterBy="label" appendTo="body" class="w-full"></p-select>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold text-slate-700">Date <span class="text-rose-500">*</span></label>
+        <p-datepicker formControlName="leave_date" dateFormat="yy-mm-dd" [showIcon]="true" appendTo="body" class="w-full"></p-datepicker>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold text-slate-700">Session <span class="text-rose-500">*</span></label>
+        <p-select [options]="shortSessionOptions" formControlName="session" optionLabel="label" optionValue="value"
+          appendTo="body" class="w-full"></p-select>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold text-slate-700">Reason <span class="text-rose-500">*</span></label>
+        <textarea pTextarea formControlName="reason" rows="3" maxlength="200"
+          placeholder="Enter reason..." class="w-full text-sm"></textarea>
+      </div>
+
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+        <label class="flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
+          <input type="checkbox" formControlName="autoApprove" class="rounded border-emerald-300 text-emerald-600">
+          Approve immediately as Reporting Manager
+        </label>
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <p-button label="Cancel" (click)="applyShortLeaveDrawerVisible = false" styleClass="p-button-text p-button-secondary text-xs"></p-button>
+      <p-button label="Submit Short Leave" icon="pi pi-check" (click)="submitTeamShortLeave()"
+        [loading]="isSubmittingShortLeave" styleClass="rounded-xl text-xs font-bold"></p-button>
+    </div>
+  </ng-template>
+</p-drawer>
+
+<!-- Leave Details & History Drawer -->
+<p-drawer [(visible)]="showDetailsDrawer" position="right" [modal]="true"
+  [style]="{ width: '100%', maxWidth: '28rem' }" styleClass="modern-drawer">
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-3">
+      <div class="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <i class="pi pi-info-circle"></i>
+      </div>
+      <div>
+        <h3 class="text-sm font-bold text-slate-900">Leave Application Details</h3>
+        <p class="text-[11px] text-slate-400">Request #{{ selectedLeave?.id }}</p>
+      </div>
+    </div>
+  </ng-template>
+
+  <div *ngIf="selectedLeave" class="p-4 space-y-4">
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+      <h4 class="font-bold text-slate-900 text-sm">{{ selectedLeave.employeeName }}</h4>
+      <p class="text-xs text-slate-500">{{ selectedLeave.employeeCode }} • {{ selectedLeave.department }}</p>
+    </div>
+
+    <div class="border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+      <div class="flex justify-between">
+        <span class="text-slate-400 font-semibold">Category</span>
+        <span class="font-bold text-slate-800">{{ selectedLeave.type }}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-400 font-semibold">Duration</span>
+        <span class="font-bold text-slate-800">{{ selectedLeave.duration }}</span>
+      </div>
+      <div class="flex justify-between items-center">
+        <span class="text-slate-400 font-semibold">Status</span>
+        <p-tag [value]="selectedLeave.status" [severity]="getStatusSeverity(selectedLeave.status)"></p-tag>
+      </div>
+      <div>
+        <span class="text-slate-400 font-semibold block mb-1">Reason</span>
+        <p class="bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-slate-700">{{ selectedLeave.reason }}</p>
+      </div>
+    </div>
+
+    <div *ngIf="(selectedLeave.status || '').toUpperCase() === 'PENDING'" class="flex gap-2">
+      <button (click)="triggerLeaveAction(selectedLeave, 'Reject')" type="button"
+        class="flex-1 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 rounded-xl cursor-pointer">
+        Reject
+      </button>
+      <button (click)="triggerLeaveAction(selectedLeave, 'Approve')" type="button"
+        class="flex-1 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl cursor-pointer">
+        Approve
+      </button>
+    </div>
+
+    <div class="border-t border-slate-100 pt-4">
+      <h4 class="text-xs font-bold text-slate-800 uppercase mb-3">Approval History</h4>
+      <div *ngIf="isLoadingHistory" class="text-center py-3"><i class="pi pi-spinner pi-spin text-indigo-500"></i></div>
+      <div *ngIf="!isLoadingHistory && leaveHistory.length === 0" class="text-xs text-slate-400 italic">No history yet.</div>
+      <div *ngIf="!isLoadingHistory && leaveHistory.length > 0" class="space-y-3 pl-3 border-l border-slate-200">
+        <div *ngFor="let item of leaveHistory" class="text-xs">
+          <div class="font-bold text-slate-800">{{ item.status }} — {{ item.action_by_name || 'System' }}</div>
+          <div class="text-[10px] text-slate-400">{{ item.created_at | date:'medium' }}</div>
+          <div *ngIf="item.remarks" class="text-slate-600 italic mt-0.5">"{{ item.remarks }}"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</p-drawer>
+
+<!-- Confirm Modal -->
+<div *ngIf="showConfirmModal"
+  class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full p-6">
+    <h3 class="text-base font-bold text-slate-900">
+      {{ actionType === 'Approve' ? 'Approve Leave Request' : 'Reject Leave Request' }}
+    </h3>
+    <p class="text-xs text-slate-500 mt-1 mb-4">
+      {{ actionType }} leave request for <strong>{{ selectedLeave?.employeeName }}</strong> ({{ selectedLeave?.duration }})?
+    </p>
+    <label class="block text-xs font-bold text-slate-700 mb-1">Manager Remarks (Optional)</label>
+    <textarea [(ngModel)]="actionRemarks" rows="2"
+      class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-indigo-500 mb-4"
+      placeholder="Add remarks..."></textarea>
+    <div class="flex justify-end gap-2">
+      <button type="button" (click)="confirmLeaveAction(false)"
+        class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer">Cancel</button>
+      <button type="button" (click)="confirmLeaveAction(true)"
+        class="px-5 py-2 text-xs font-bold text-white rounded-xl cursor-pointer"
+        [class.bg-emerald-600]="actionType === 'Approve'" [class.bg-rose-600]="actionType === 'Reject'">
+        Confirm {{ actionType }}
+      </button>
+    </div>
+  </div>
+</div>

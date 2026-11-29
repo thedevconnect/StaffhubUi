@@ -13,6 +13,8 @@ export interface Employee {
   reportingManager: string;
   reportingManagerName?: string;
   reporting_manager_name?: string;
+  reportingManagerId?: number | null;
+  reporting_manager_id?: number | null;
   joiningDate: string;
   joining_date?: string;
   employmentType: string;
@@ -37,6 +39,7 @@ export interface Employee {
   lastWorkingDay?: string | Date;
   dob?: string;
   dateOfBirth?: string;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | string | null;
   profilePicture?: string;
   avatarUrl?: string;
 }
@@ -72,6 +75,7 @@ export interface CreateEmployeeRequest {
   status?: string;
   dob?: string;
   dateOfBirth?: string;
+  gender?: string | null;
 }
 
 export interface UpdateEmployeeRequest extends CreateEmployeeRequest { }

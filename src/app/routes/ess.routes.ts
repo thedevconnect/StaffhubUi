@@ -44,7 +44,18 @@ export const essRoutes: Routes = [
   },
   {
     path: 'reportings-attendance',
+    title: 'Team Attendance',
     loadComponent: () => import('../components/ess/reportings-attendance/reportings-attendance').then(c => c.ReportingsAttendance)
+  },
+  {
+    path: 'team-regularizations',
+    title: 'Team Regularizations',
+    loadComponent: () => import('../components/ess/team-regularizations/team-regularizations').then(c => c.TeamRegularizations)
+  },
+  {
+    path: 'team-leaves',
+    title: 'Team Leave & Approvals',
+    loadComponent: () => import('../components/ess/team-leaves/team-leaves').then(c => c.TeamLeaves)
   },
   {
     path: 'holiday-list',

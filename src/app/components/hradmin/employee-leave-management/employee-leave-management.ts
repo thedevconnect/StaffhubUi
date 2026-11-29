@@ -45,6 +45,8 @@ export class EmployeeLeaveManagement implements OnInit {
     casualLeave: 0,
     sickLeave: 0,
     parentalLeave: 5,
+    maternityLeave: 182,
+    paternityLeave: 5,
     lossOfPay: 0,
     reason: ''
   };
@@ -103,6 +105,8 @@ export class EmployeeLeaveManagement implements OnInit {
       casualLeave: emp.summary?.casualLeave?.credited || 0,
       sickLeave: emp.summary?.sickLeave?.credited || 0,
       parentalLeave: emp.summary?.parentalLeave?.credited !== undefined ? emp.summary?.parentalLeave?.credited : 5,
+      maternityLeave: emp.summary?.maternityLeave?.credited !== undefined ? emp.summary?.maternityLeave?.credited : 182,
+      paternityLeave: emp.summary?.paternityLeave?.credited !== undefined ? emp.summary?.paternityLeave?.credited : 5,
       lossOfPay: emp.summary?.lossOfPay?.credited || 0,
       reason: ''
     };
@@ -125,6 +129,8 @@ export class EmployeeLeaveManagement implements OnInit {
           casualLeave: parseFloat(this.editForm.casualLeave as any) || 0,
           sickLeave: parseFloat(this.editForm.sickLeave as any) || 0,
           parentalLeave: parseFloat(this.editForm.parentalLeave as any) || 0,
+          maternityLeave: parseFloat(this.editForm.maternityLeave as any) || 0,
+          paternityLeave: parseFloat(this.editForm.paternityLeave as any) || 0,
           lossOfPay: parseFloat(this.editForm.lossOfPay as any) || 0,
           reason: this.editForm.reason || 'Manual balance update by HR'
         };

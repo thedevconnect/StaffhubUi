@@ -118,13 +118,13 @@
             </div>
 
             <div class="space-y-2">
-                <label for="reportingManager" class="block text-sm font-medium text-gray-700">Reporting Manager Name
-                    <span class="text-red-500">*</span></label>
-                <input id="reportingManager" type="text" pInputText formControlName="reportingManager" class="w-full"
-                    placeholder="Enter reporting manager name">
-                @if (f['reportingManager'].touched && f['reportingManager'].invalid) {
-                <small class="text-red-500">Reporting Manager Name is required.</small>
-                }
+                <label for="reportingManagerId" class="block text-sm font-medium text-gray-700">Reporting Manager
+                    <span class="text-xs font-normal text-slate-400">(Assign Manager)</span></label>
+                <p-select id="reportingManagerId" [options]="reportingManagerOptions" optionLabel="label"
+                    optionValue="value" formControlName="reportingManagerId" placeholder="Select reporting manager"
+                    [filter]="true" filterBy="label" [showClear]="true" appendTo="body"
+                    class="w-full custom-p-select"></p-select>
+                <small class="text-slate-400 text-[11px] block">Approvals for leave & regularization will route to this manager.</small>
             </div>
 
             <div class="space-y-2">
@@ -145,6 +145,14 @@
                 @if (f['dob'].touched && f['dob'].invalid) {
                 <small class="text-red-500">Date of Birth is required.</small>
                 }
+            </div>
+
+            <div class="space-y-2">
+                <label for="gender" class="block text-sm font-medium text-gray-700">Gender
+                    <span class="text-xs font-normal text-slate-400">(Maternity / Paternity eligibility)</span></label>
+                <p-select id="gender" [options]="genderOptions" optionLabel="label" optionValue="value"
+                    formControlName="gender" placeholder="Select gender" [showClear]="true" appendTo="body"
+                    class="w-full custom-p-select"></p-select>
             </div>
 
             <div class="space-y-2">
@@ -445,5 +453,41 @@
         <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showRejectDialog = false"></button>
         <button pButton label="Confirm Reject" class="p-button-danger p-button-sm" (click)="confirmReject()"
             [disabled]="!rejectRemarks.trim()" [loading]="loading()"></button>
+    </div>
+</p-dialog>
+
+<!-- Change Reporting Manager Dialog -->
+<p-dialog [(visible)]="showChangeManagerDialog" header="Change Reporting Manager" [modal]="true"
+    [style]="{ width: '32rem', maxWidth: '95vw' }">
+    <div *ngIf="managerTargetEmployee" class="space-y-4 pt-2">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between">
+            <div>
+                <p class="text-sm font-bold text-slate-800">{{ managerTargetEmployee.fullName }}</p>
+                <p class="text-xs text-slate-500">
+                    {{ managerTargetEmployee.employeeCode || managerTargetEmployee.emp_id }}
+                    <span *ngIf="managerTargetEmployee.designation"> • {{ managerTargetEmployee.designation }}</span>
+                </p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                Current: {{ managerTargetEmployee.reportingManagerName || managerTargetEmployee.reportingManager || 'Not Assigned' }}
+            </span>
+        </div>
+
+        <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-slate-700">New Reporting Manager</label>
+            <p-select [options]="reportingManagerOptions" [(ngModel)]="selectedNewManagerId" optionLabel="label"
+                optionValue="value" placeholder="Select new reporting manager (or leave empty)"
+                [filter]="true" filterBy="label" [showClear]="true" appendTo="body"
+                class="w-full custom-p-select"></p-select>
+            <p class="text-[11px] text-slate-400">
+                Leave, short leave, and attendance regularization approvals for this employee will automatically route to the selected manager.
+            </p>
+        </div>
+    </div>
+    <div class="flex justify-end gap-3 pt-4 border-t mt-4">
+        <button pButton type="button" label="Cancel" class="p-button-text p-button-sm"
+            (click)="showChangeManagerDialog = false"></button>
+        <button pButton type="button" label="Update Reporting Manager" icon="pi pi-check"
+            class="p-button-sm" (click)="saveReportingManagerChange()" [loading]="loading()"></button>
     </div>
 </p-dialog>
