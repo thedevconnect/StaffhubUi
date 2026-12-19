@@ -207,26 +207,29 @@
 
       <!-- CREATE PASSWORD STATE -->
       <div *ngIf="formType === 'createPassword'" class="animate-fade-in">
-        <h2 class="text-2xl font-black text-slate-950 mb-1">Set Account Password</h2>
-        <p class="text-sm text-slate-400 mb-8 font-medium">Please choose a password to finalize your StaffHub
-          access.</p>
+        <h2 class="text-2xl font-black text-slate-950 mb-1">Verify OTP & Reset Password</h2>
+        <p class="text-sm text-slate-400 mb-8 font-medium">Enter the 6-digit OTP sent to your registered email and choose a new password.</p>
 
         <form [formGroup]="createPassForm" class="flex flex-col gap-6">
-          <!-- User details: Readonly -->
           <div>
             <p-floatlabel>
-              <input pInputText id="cpName" formControlName="name" readonly
+              <input pInputText id="cpEmail" formControlName="email" readonly
                 class="w-full bg-slate-50 cursor-not-allowed text-slate-500 font-medium" />
-              <label for="cpName">Name</label>
+              <label for="cpEmail">Email / Username</label>
             </p-floatlabel>
           </div>
 
           <div>
             <p-floatlabel>
-              <input pInputText id="cpEmail" formControlName="email" readonly
-                class="w-full bg-slate-50 cursor-not-allowed text-slate-500 font-medium" />
-              <label for="cpEmail">Email Address</label>
+              <input pInputText id="cpOtp" type="text" maxlength="6" formControlName="otp" class="w-full tracking-widest"
+                [class.ng-invalid]="f3['otp'].invalid && f3['otp'].touched"
+                [class.ng-dirty]="f3['otp'].invalid && f3['otp'].touched" />
+              <label for="cpOtp">6-Digit OTP</label>
             </p-floatlabel>
+            <small *ngIf="f3['otp'].touched && f3['otp'].invalid"
+              class="text-rose-500 text-xs mt-1.5 block font-medium">
+              <i class="pi pi-exclamation-circle mr-1"></i>Please enter the 6-digit OTP.
+            </small>
           </div>
 
           <!-- Passwords -->

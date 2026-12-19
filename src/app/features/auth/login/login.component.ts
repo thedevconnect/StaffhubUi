@@ -74,9 +74,9 @@ export class LoginComponent implements OnInit {
     });
 
     this.createPassForm = this.fb.group({
-      name: ['', Validators.required],
       email: ['', Validators.required],
-      password: ['', Validators.required],
+      otp: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+      password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', Validators.required]
     });
 
@@ -157,14 +157,14 @@ export class LoginComponent implements OnInit {
         this.isProcess = false;
         this.messageService.add({
           severity: 'success',
-          summary: 'Account Verified',
-          detail: res?.message || 'Account verified! Please set your new password.',
+          summary: 'OTP Requested',
+          detail: res?.message || 'If an account matches, a 6-digit verification code has been sent to the registered email.',
           life: 4000
         });
 
         this.createPassForm.patchValue({
-          name: res?.data?.fullName || 'User',
-          email: res?.data?.email || email,
+          email,
+          otp: '',
           password: '',
           confirmPassword: ''
         });
@@ -174,7 +174,7 @@ export class LoginComponent implements OnInit {
       },
       error: (err: any) => {
         this.isProcess = false;
-        const errorMsg = err?.error?.message || err?.message || 'No account found with this Email ID or Username';
+        const errorMsg = err?.error?.message || err?.message || 'Failed to request password reset OTP';
         this.messageService.add({
           severity: 'error',
           summary: 'Reset Request Failed',
@@ -191,7 +191,7 @@ export class LoginComponent implements OnInit {
       return;
     }
 
-    const { email, password, confirmPassword } = this.createPassForm.value;
+    const { email, otp, password, confirmPassword } = this.createPassForm.value;
 
     if (password !== confirmPassword) {
       this.messageService.add({
@@ -205,7 +205,7 @@ export class LoginComponent implements OnInit {
 
     this.isProcess = true;
 
-    this.authService.resetPassword({ email, password }).subscribe({
+    this.authService.resetPassword({ email, otp, password }).subscribe({
       next: (res: any) => {
         this.isProcess = false;
         this.messageService.add({

@@ -1,10 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../shared/services/services/auth.service';
 import { MessageService } from 'primeng/api';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { ButtonModule } from 'primeng/button';
@@ -31,6 +30,7 @@ import { FloatLabelModule } from 'primeng/floatlabel';
 export class ForgotPasswordComponent implements OnInit {
   forgotForm!: FormGroup;
   isProcess = false;
+  otpSent = false;
 
   constructor(
     private fb: FormBuilder,
@@ -42,7 +42,7 @@ export class ForgotPasswordComponent implements OnInit {
   ngOnInit(): void {
     this.forgotForm = this.fb.group({
       email: ['', Validators.required],
-      oldPassword: ['', Validators.required],
+      otp: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', Validators.required]
     });
@@ -69,13 +69,57 @@ export class ForgotPasswordComponent implements OnInit {
     this.router.navigate(['/login']);
   }
 
+  requestOtp(): void {
+    const emailCtrl = this.forgotForm.get('email');
+    const email = String(emailCtrl?.value || '').trim();
+    if (!email) {
+      emailCtrl?.markAsTouched();
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Required',
+        detail: 'Please enter your registered email address or username.',
+        life: 3500
+      });
+      return;
+    }
+
+    this.isProcess = true;
+    this.authService.forgotPassword(email).subscribe({
+      next: (res: any) => {
+        this.isProcess = false;
+        this.otpSent = true;
+        this.messageService.add({
+          severity: 'info',
+          summary: 'OTP Requested',
+          detail: res?.message || 'If an account matches, a 6-digit OTP has been sent to your registered email.',
+          life: 5000
+        });
+      },
+      error: (err: any) => {
+        this.isProcess = false;
+        const errorMsg = err?.error?.message || err?.message || 'Could not send verification code right now.';
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Request Failed',
+          detail: errorMsg,
+          life: 5000
+        });
+      }
+    });
+  }
+
   submitForgotPasswordForm(): void {
+    if (!this.otpSent) {
+      this.requestOtp();
+      return;
+    }
+
     if (this.forgotForm.invalid) {
       this.forgotForm.markAllAsTouched();
       return;
     }
 
-    const { email, oldPassword, password, confirmPassword } = this.forgotForm.value;
+    const { email, otp, password, confirmPassword } = this.forgotForm.value;
 
     if (password !== confirmPassword) {
       this.messageService.add({
@@ -89,7 +133,11 @@ export class ForgotPasswordComponent implements OnInit {
 
     this.isProcess = true;
 
-    this.authService.resetPassword({ email, oldPassword, password }).subscribe({
+    this.authService.resetPassword({
+      email: String(email).trim(),
+      otp: String(otp).trim(),
+      password
+    }).subscribe({
       next: (res: any) => {
         this.isProcess = false;
         this.messageService.add({
@@ -105,7 +153,7 @@ export class ForgotPasswordComponent implements OnInit {
       },
       error: (err: any) => {
         this.isProcess = false;
-        const errorMsg = err?.error?.message || err?.message || 'Failed to update password. Please check your credentials.';
+        const errorMsg = err?.error?.message || err?.message || 'Failed to update password. Please verify your OTP.';
         this.messageService.add({
           severity: 'error',
           summary: 'Password Update Failed',
