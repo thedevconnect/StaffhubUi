@@ -72,14 +72,16 @@ export class AppShell implements OnInit {
     this.fetchUserSidebar();
     if (this.authService.isAuthenticated()) {
       this.userProfileService.getUserProfile().subscribe({ error: () => { } });
-      this.employeeManagementService.getMyTeam().subscribe({
-        next: (res) => {
-          const directCount = Number(res?.directReporteesCount ?? (Array.isArray(res?.data) ? res.data.length : 0));
-          this.isReportingManager.set(directCount > 0);
-          this.fetchUserSidebar();
-        },
-        error: () => { }
-      });
+      if (this.authService.user()?.companyId) {
+        this.employeeManagementService.getMyTeam().subscribe({
+          next: (res) => {
+            const directCount = Number(res?.directReporteesCount ?? (Array.isArray(res?.data) ? res.data.length : 0));
+            this.isReportingManager.set(directCount > 0);
+            this.fetchUserSidebar();
+          },
+          error: () => { }
+        });
+      }
     }
   }
 

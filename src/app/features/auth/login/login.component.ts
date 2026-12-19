@@ -80,10 +80,11 @@ export class LoginComponent implements OnInit {
       confirmPassword: ['', Validators.required]
     });
 
+    const savedRemember = localStorage.getItem('loginRememberMe');
     const username = localStorage.getItem('loginUser');
     const password = localStorage.getItem('loginPass');
 
-    if (username && password) {
+    if (username && password && savedRemember !== 'false') {
       this.loginForm.patchValue({
         username,
         password,
@@ -245,20 +246,24 @@ export class LoginComponent implements OnInit {
 
     const { username, password, rememberMe } = this.loginForm.value;
     const cleanUsername = String(username || '').trim();
+    const shouldRemember = Boolean(rememberMe);
 
-    if (rememberMe) {
-      localStorage.setItem('loginUser', cleanUsername);
-      localStorage.setItem('loginPass', password);
-    } else {
+    if (!shouldRemember) {
       localStorage.removeItem('loginUser');
       localStorage.removeItem('loginPass');
+      localStorage.setItem('loginRememberMe', 'false');
     }
 
     this.isProcess = true;
 
-    this.authService.login({ username: cleanUsername, password }).subscribe({
+    this.authService.login({ username: cleanUsername, password }, shouldRemember).subscribe({
       next: (res: any) => {
         this.isProcess = false;
+        if (shouldRemember) {
+          localStorage.setItem('loginUser', cleanUsername);
+          localStorage.setItem('loginPass', password);
+          localStorage.setItem('loginRememberMe', 'true');
+        }
         const name = this.authService.user()?.employeeName || 'User';
         this.messageService.add({
           severity: 'success',

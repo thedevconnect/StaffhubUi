@@ -74,7 +74,7 @@
         </div>
 
         <div *ngIf="hasReportees !== false" class="space-y-5">
-          <!-- Keka-Style Quick Team Approval Actions Strip -->
+          <!-- Quick Team Approval Actions Strip -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <a routerLink="/ess/team-leaves"
               class="flex items-center justify-between rounded-xl border p-3.5 transition hover:shadow-sm"
@@ -206,7 +206,7 @@
                 </div>
               </div>
 
-              <!-- Keka-Style Team Member Cards Grid -->
+              <!-- Team Member Cards Grid -->
               <div *ngIf="viewMode === 'cards'">
                 <div *ngIf="isLoading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   <div *ngFor="let sk of [1,2,3]"
