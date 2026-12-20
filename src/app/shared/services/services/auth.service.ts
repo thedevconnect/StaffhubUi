@@ -210,6 +210,15 @@ export class AuthService {
       }
     }
 
+    const superAdminIndex = roles.findIndex(
+      (r) => r.roleId === 'super_admin' || r.roleId === 'superadmin'
+    );
+    if (superAdminIndex > -1) {
+      const superRole = roles.splice(superAdminIndex, 1)[0];
+      roles.unshift(superRole);
+      return roles;
+    }
+
     const essIndex = roles.findIndex(r => r.roleId === 'ess');
     if (essIndex > -1) {
       const essRole = roles.splice(essIndex, 1)[0];
