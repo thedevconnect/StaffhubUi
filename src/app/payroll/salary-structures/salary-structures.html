@@ -1,0 +1,168 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <button pButton icon="pi pi-plus" label="Create Salary Structure" class="p-button-sm" (click)="openBuilder()"></button>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <h3 class="text-sm font-bold text-slate-800">Salary Structure Templates ({{ filteredStructures.length }})</h3>
+    <input type="text" [(ngModel)]="search" placeholder="Search template name or code..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-60" />
+  </div>
+
+  <p-table [value]="filteredStructures" [loading]="loading" [paginator]="true" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+        <th pSortableColumn="structure_code">Code <p-sortIcon field="structure_code"></p-sortIcon></th>
+        <th pSortableColumn="name">Template Name <p-sortIcon field="name"></p-sortIcon></th>
+        <th>Country / State</th>
+        <th class="text-center">Components</th>
+        <th class="text-center">Assigned Staff</th>
+        <th>Effective From</th>
+        <th>Status</th>
+        <th class="text-right">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-s>
+      <tr class="text-xs">
+        <td class="font-mono font-bold text-indigo-700">{{ s.structure_code }}</td>
+        <td>
+          <div class="font-semibold text-slate-800">{{ s.name }}
+            <span *ngIf="s.is_default" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">Default</span>
+          </div>
+          <div class="text-[11px] text-slate-400">{{ s.description }}</div>
+        </td>
+        <td>{{ s.country_code }}{{ s.state_code ? ' / ' + s.state_code : '' }}</td>
+        <td class="text-center font-bold">{{ s.components?.length || 0 }}</td>
+        <td class="text-center font-bold text-indigo-700">{{ s.assigned_employees || 0 }}</td>
+        <td>{{ s.effective_from | slice:0:10 }}</td>
+        <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="s.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'">{{ s.is_active ? 'Active' : 'Inactive' }}</span></td>
+        <td class="text-right">
+          <button pButton icon="pi pi-pencil" label="Edit & Preview" class="p-button-text p-button-sm" (click)="openBuilder(s)"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="8" class="p-6 text-center text-xs text-slate-400">No salary structures found.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- Dynamic Salary Structure Builder + Server-Side Breakup Preview -->
+<p-dialog [(visible)]="showBuilder" [modal]="true" [style]="{ width: '1040px', maxWidth: '96vw' }" [header]="editingId ? 'Edit Salary Structure & Live Breakup Preview' : 'Create Salary Structure'">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2 text-xs">
+    <form [formGroup]="structureForm" class="lg:col-span-7 space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Structure Code *</label>
+          <input type="text" formControlName="structure_code" placeholder="e.g. ENG_L2_IN" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Structure Name *</label>
+          <input type="text" formControlName="name" placeholder="e.g. Engineering Standard CTC" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Country *</label>
+          <input type="text" formControlName="country_code" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Effective From *</label>
+          <input type="date" formControlName="effective_from" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="col-span-2">
+          <label class="block font-semibold text-slate-600 mb-1">Description</label>
+          <input type="text" formControlName="description" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t">
+        <h4 class="font-bold text-slate-800">Dynamic Components ({{ componentsArray.length }})</h4>
+        <button type="button" pButton icon="pi pi-plus" label="Add Row" class="p-button-sm p-button-outlined" (click)="addComponentRow()"></button>
+      </div>
+
+      <div formArrayName="components" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+        <div *ngFor="let grp of componentsArray.controls; let i = index" [formGroupName]="i" class="grid grid-cols-12 gap-2 items-center p-2 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="col-span-4">
+            <select formControlName="component_id" (change)="onComponentSelected(i)" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white">
+              <option *ngFor="let c of allComponents" [ngValue]="c.id">{{ c.name }} ({{ c.category }})</option>
+            </select>
+          </div>
+          <div class="col-span-4">
+            <select formControlName="calculation_type" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white">
+              <option value="FIXED">Fixed</option>
+              <option value="PERCENTAGE_OF_BASIC">% Basic</option>
+              <option value="PERCENTAGE_OF_GROSS">% Gross</option>
+              <option value="PERCENTAGE_OF_CTC">% CTC</option>
+              <option value="FORMULA">Formula</option>
+              <option value="STATUTORY_POLICY">Statutory Policy</option>
+            </select>
+          </div>
+          <div class="col-span-3">
+            <input *ngIf="grp.value.calculation_type !== 'FORMULA' && grp.value.calculation_type !== 'STATUTORY_POLICY'" type="number" step="0.01" formControlName="value" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white" />
+            <input *ngIf="grp.value.calculation_type === 'FORMULA'" type="text" formControlName="formula_expression" placeholder="BASIC * 0.4" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs font-mono bg-white" />
+            <span *ngIf="grp.value.calculation_type === 'STATUTORY_POLICY'" class="text-[11px] font-semibold text-indigo-600">Policy Driven</span>
+          </div>
+          <div class="col-span-1 text-right">
+            <button type="button" pButton icon="pi pi-times" class="p-button-text p-button-danger p-button-sm" (click)="removeComponentRow(i)"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-4">
+        <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_default" /> Default Company Template</label>
+        <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_active" /> Active</label>
+      </div>
+    </form>
+
+    <!-- Live Backend Salary Breakup Preview Panel -->
+    <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 class="font-bold text-slate-800 flex items-center gap-1.5"><i class="pi pi-calculator text-indigo-600"></i> Live Breakup Preview</h4>
+        <button type="button" pButton icon="pi pi-refresh" label="Recalculate" class="p-button-sm p-button-text" [loading]="previewLoading" (click)="runBreakupPreview()"></button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="font-semibold text-slate-600 whitespace-nowrap">Sample Annual CTC:</label>
+        <input type="number" [(ngModel)]="previewAnnualCtc" [ngModelOptions]="{ standalone: true }" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-mono" />
+        <button type="button" pButton label="Preview" class="p-button-sm" (click)="runBreakupPreview()"></button>
+      </div>
+
+      <div *ngIf="breakupPreview" class="space-y-3">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2 rounded-lg bg-white border"><p class="text-[10px] text-slate-400">Monthly Gross</p><p class="font-bold text-slate-800">{{ breakupPreview.monthly_gross | number:'1.2-2' }}</p></div>
+          <div class="p-2 rounded-lg bg-white border"><p class="text-[10px] text-slate-400">Deductions</p><p class="font-bold text-rose-600">{{ breakupPreview.total_deductions | number:'1.2-2' }}</p></div>
+          <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200"><p class="text-[10px] text-emerald-700">Est. Net Pay</p><p class="font-black text-emerald-700">{{ breakupPreview.estimated_net_salary | number:'1.2-2' }}</p></div>
+        </div>
+
+        <div class="bg-white rounded-lg border p-2.5 space-y-1">
+          <p class="font-bold text-emerald-700 uppercase text-[10px]">Earnings (Monthly)</p>
+          <div *ngFor="let e of breakupPreview.earnings" class="flex justify-between">
+            <span>{{ e.name }}</span><span class="font-mono font-semibold">{{ e.monthly_amount | number:'1.2-2' }}</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-lg border p-2.5 space-y-1">
+          <p class="font-bold text-rose-700 uppercase text-[10px]">Employee Deductions (Monthly)</p>
+          <div *ngFor="let d of breakupPreview.deductions" class="flex justify-between">
+            <span>{{ d.name }}</span><span class="font-mono font-semibold text-rose-600">{{ d.monthly_amount | number:'1.2-2' }}</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-lg border p-2.5 space-y-1">
+          <p class="font-bold text-violet-700 uppercase text-[10px]">Employer Contributions (Separate from Gross)</p>
+          <div *ngFor="let c of breakupPreview.contributions" class="flex justify-between">
+            <span>{{ c.name }}</span><span class="font-mono font-semibold text-violet-700">{{ c.monthly_amount | number:'1.2-2' }}</span>
+          </div>
+          <div class="flex justify-between border-t pt-1 font-bold text-slate-800">
+            <span>Monthly CTC</span><span class="font-mono">{{ breakupPreview.monthly_ctc | number:'1.2-2' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showBuilder = false"></button>
+    <button pButton label="Save Structure" icon="pi pi-check" class="p-button-sm" [loading]="saving" (click)="saveStructure()"></button>
+  </ng-template>
+</p-dialog>

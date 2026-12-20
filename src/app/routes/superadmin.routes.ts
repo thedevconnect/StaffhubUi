@@ -31,5 +31,10 @@ export const superadminRoutes: Routes = [
         path: 'probation',
         title: 'Probation Tracker',
         loadComponent: () => import('../components/ess/probation/probation').then(m => m.Probation)
+    },
+    {
+        path: 'payroll-access',
+        title: 'Company Payroll Access',
+        loadComponent: () => import('../payroll/company-payroll-access/company-payroll-access').then(m => m.CompanyPayrollAccessComponent)
     }
 ];

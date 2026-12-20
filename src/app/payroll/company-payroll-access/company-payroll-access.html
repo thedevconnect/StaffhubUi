@@ -1,0 +1,54 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <button pButton icon="pi pi-refresh" label="Refresh" class="p-button-sm p-button-outlined" [loading]="loading" (click)="loadCompanies()"></button>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h3 class="text-sm font-bold text-slate-800">Multi-Tenant Company Payroll Subscriptions & Regions</h3>
+      <p class="text-xs text-slate-500">Enable/disable payroll availability per company. Tenant employee payroll data remains strictly isolated.</p>
+    </div>
+    <input type="text" [(ngModel)]="search" placeholder="Search company..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-56" />
+  </div>
+
+  <p-table [value]="filteredCompanies" [loading]="loading" [paginator]="true" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+        <th>Company</th>
+        <th>Status</th>
+        <th class="text-center">Payroll Enabled</th>
+        <th>Country</th>
+        <th>State</th>
+        <th>Currency</th>
+        <th class="text-right">Save</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-c>
+      <tr class="text-xs">
+        <td>
+          <div class="font-bold text-slate-800">{{ c.company_name }}</div>
+          <div class="text-[11px] text-slate-400">ID #{{ c.id }} · {{ c.subscription_plan || 'Standard' }}</div>
+        </td>
+        <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="c.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'">{{ c.status }} / {{ c.approval_status }}</span></td>
+        <td class="text-center"><input type="checkbox" [(ngModel)]="c.payroll_enabled" /></td>
+        <td>
+          <select [(ngModel)]="c.payroll_country" class="border border-slate-300 rounded px-2 py-1 text-xs">
+            <option value="IN">IN (India)</option>
+            <option value="AE">AE (UAE)</option>
+            <option value="US">US</option>
+            <option value="UK">UK</option>
+            <option value="SG">SG</option>
+          </select>
+        </td>
+        <td><input type="text" [(ngModel)]="c.payroll_state" class="border border-slate-300 rounded px-2 py-1 text-xs w-20" /></td>
+        <td><input type="text" [(ngModel)]="c.payroll_currency" class="border border-slate-300 rounded px-2 py-1 text-xs w-20 uppercase" /></td>
+        <td class="text-right">
+          <button pButton icon="pi pi-save" label="Save" class="p-button-sm" [loading]="savingId === c.id" (click)="saveCompany(c)"></button>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

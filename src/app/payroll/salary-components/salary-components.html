@@ -1,0 +1,143 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <button pButton icon="pi pi-plus" label="Add Salary Component" class="p-button-sm" (click)="openModal()"></button>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap gap-2">
+      <button *ngFor="let tab of ['ALL','EARNING','DEDUCTION','EMPLOYER_CONTRIBUTION','REIMBURSEMENT']"
+        (click)="categoryFilter = tab"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold transition"
+        [ngClass]="categoryFilter === tab ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
+        {{ tab === 'ALL' ? 'All Components' : tab.replace('_', ' ') }}
+      </button>
+    </div>
+    <div class="flex items-center gap-2">
+      <input type="text" [(ngModel)]="search" placeholder="Search code, name..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48" />
+      <select [(ngModel)]="statusFilter" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+        <option value="ALL">All Status</option>
+        <option value="ACTIVE">Active</option>
+        <option value="INACTIVE">Inactive</option>
+      </select>
+    </div>
+  </div>
+
+  <p-table [value]="filteredComponents" [loading]="loading" [paginator]="true" [rows]="12" styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+        <th pSortableColumn="code">Code <p-sortIcon field="code"></p-sortIcon></th>
+        <th pSortableColumn="name">Component Name <p-sortIcon field="name"></p-sortIcon></th>
+        <th pSortableColumn="category">Category <p-sortIcon field="category"></p-sortIcon></th>
+        <th pSortableColumn="calculation_type">Calculation <p-sortIcon field="calculation_type"></p-sortIcon></th>
+        <th class="text-right">Default / Rule</th>
+        <th class="text-center">Taxable</th>
+        <th class="text-center">Prorated</th>
+        <th class="text-center">Status</th>
+        <th class="text-right">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-c>
+      <tr class="text-xs">
+        <td class="font-mono font-bold text-indigo-700">{{ c.code }}</td>
+        <td>
+          <div class="font-semibold text-slate-800">{{ c.name }}</div>
+          <div class="text-[11px] text-slate-400" *ngIf="c.description">{{ c.description }}</div>
+        </td>
+        <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="categoryBadge(c.category)">{{ c.category }}</span></td>
+        <td class="font-mono text-[11px]">{{ c.calculation_type }}</td>
+        <td class="text-right font-mono">
+          <span *ngIf="c.calculation_type === 'STATUTORY_POLICY'">Policy: {{ c.statutory_policy_code }}</span>
+          <span *ngIf="c.calculation_type === 'FORMULA'">{{ c.formula_expression }}</span>
+          <span *ngIf="c.calculation_type.startsWith('PERCENTAGE')">{{ c.default_value }}%</span>
+          <span *ngIf="c.calculation_type === 'FIXED'">{{ c.is_balancing_component ? 'Auto-Balance' : (c.default_value | number:'1.2-2') }}</span>
+        </td>
+        <td class="text-center"><i class="pi" [ngClass]="c.is_taxable ? 'pi-check text-emerald-600' : 'pi-minus text-slate-300'"></i></td>
+        <td class="text-center"><i class="pi" [ngClass]="c.is_prorated ? 'pi-check text-indigo-600' : 'pi-minus text-slate-300'"></i></td>
+        <td class="text-center">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="c.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'">
+            {{ c.is_active ? 'Active' : 'Inactive' }}
+          </span>
+        </td>
+        <td class="text-right">
+          <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="openModal(c)"></button>
+          <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteComponent(c)"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">No salary components match your filters.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog [(visible)]="showModal" [modal]="true" [style]="{ width: '620px', maxWidth: '95vw' }" [header]="editingId ? 'Edit Salary Component' : 'Create Salary Component'">
+  <form [formGroup]="componentForm" class="space-y-3 text-xs pt-2">
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Component Code *</label>
+        <input type="text" formControlName="code" placeholder="e.g. BASIC, HRA, BONUS" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Component Name *</label>
+        <input type="text" formControlName="name" placeholder="e.g. Performance Bonus" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Category *</label>
+        <select formControlName="category" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+          <option value="EARNING">Earning</option>
+          <option value="DEDUCTION">Employee Deduction</option>
+          <option value="EMPLOYER_CONTRIBUTION">Employer Contribution</option>
+          <option value="REIMBURSEMENT">Reimbursement</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Calculation Type *</label>
+        <select formControlName="calculation_type" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+          <option value="FIXED">Fixed Monthly Amount</option>
+          <option value="PERCENTAGE_OF_BASIC">% of Basic Salary</option>
+          <option value="PERCENTAGE_OF_GROSS">% of Gross Salary</option>
+          <option value="PERCENTAGE_OF_CTC">% of Monthly CTC</option>
+          <option value="FORMULA">Custom Formula</option>
+          <option value="STATUTORY_POLICY">Statutory Policy Rule</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Default Value / Percentage</label>
+        <input type="number" step="0.01" formControlName="default_value" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Component Group</label>
+        <input type="text" formControlName="component_group" placeholder="BASIC, HRA, PF, ESI, PT, TDS, OTHER" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase" />
+      </div>
+      <div *ngIf="componentForm.value.calculation_type === 'FORMULA'" class="col-span-2">
+        <label class="block font-semibold text-slate-600 mb-1">Formula Expression (e.g. MIN(BASIC, 15000) * 0.12)</label>
+        <input type="text" formControlName="formula_expression" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+      </div>
+      <div *ngIf="componentForm.value.calculation_type === 'STATUTORY_POLICY'" class="col-span-2">
+        <label class="block font-semibold text-slate-600 mb-1">Statutory Policy Code (PF, ESI, PT, TDS, LWF, GRATUITY, EOSB)</label>
+        <input type="text" formControlName="statutory_policy_code" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+      <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_taxable" /> Taxable</label>
+      <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_prorated" /> Prorated by Attendance</label>
+      <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_part_of_ctc" /> Part of CTC</label>
+      <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_part_of_gross" /> Part of Gross</label>
+      <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_balancing_component" /> Balancing Allowance</label>
+      <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_active" /> Active</label>
+    </div>
+
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Description</label>
+      <input type="text" formControlName="description" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showModal = false"></button>
+    <button pButton label="Save Component" icon="pi pi-check" class="p-button-sm" [loading]="saving" (click)="saveComponent()"></button>
+  </ng-template>
+</p-dialog>

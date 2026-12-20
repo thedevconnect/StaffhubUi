@@ -105,6 +105,11 @@ export const essRoutes: Routes = [
     loadComponent: () => import('../components/ess/profile/onboarding/onboarding').then(c => c.Onboarding)
   },
   {
+    path: 'my-payroll',
+    title: 'My Salary & Payslips',
+    loadComponent: () => import('../payroll/my-payroll/my-payroll').then(c => c.MyPayrollComponent)
+  },
+  {
     path: 'manage-profile',
     title: 'Manage Profile',
     loadComponent: () => import('../components/ess/profile/manage-profile/manage-profile').then(c => c.ManageProfileComponent)

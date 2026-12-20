@@ -1,0 +1,196 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <button pButton icon="pi pi-refresh" label="Refresh" class="p-button-sm p-button-outlined" [loading]="loading" (click)="loadAll()"></button>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <h3 class="text-sm font-bold text-slate-800">Employee Salary Directory ({{ filteredEmployees.length }})</h3>
+    <div class="flex flex-wrap items-center gap-2">
+      <input type="text" [(ngModel)]="search" placeholder="Search name, ID, designation..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-56" />
+      <select [(ngModel)]="departmentFilter" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+        <option value="ALL">All Departments</option>
+        <option *ngFor="let d of departments" [value]="d">{{ d }}</option>
+      </select>
+      <select [(ngModel)]="statusFilter" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="UNASSIGNED">Unassigned</option>
+        <option value="ON_HOLD">On Hold</option>
+      </select>
+    </div>
+  </div>
+
+  <p-table [value]="filteredEmployees" [loading]="loading" [paginator]="true" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+        <th pSortableColumn="full_name">Employee <p-sortIcon field="full_name"></p-sortIcon></th>
+        <th pSortableColumn="department">Department <p-sortIcon field="department"></p-sortIcon></th>
+        <th>Structure</th>
+        <th class="text-right" pSortableColumn="annual_ctc">Annual CTC <p-sortIcon field="annual_ctc"></p-sortIcon></th>
+        <th class="text-right" pSortableColumn="monthly_gross">Monthly Gross <p-sortIcon field="monthly_gross"></p-sortIcon></th>
+        <th class="text-right">Deductions</th>
+        <th class="text-right" pSortableColumn="estimated_net_salary">Est. Net <p-sortIcon field="estimated_net_salary"></p-sortIcon></th>
+        <th>Bank</th>
+        <th>Status</th>
+        <th class="text-right">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-e>
+      <tr class="text-xs">
+        <td>
+          <div class="font-bold text-slate-800">{{ e.full_name }}</div>
+          <div class="text-[11px] text-slate-400 font-mono">{{ e.employee_code }} · {{ e.designation }}</div>
+        </td>
+        <td>{{ e.department }}</td>
+        <td>{{ e.structure_name || 'Not Assigned' }}</td>
+        <td class="text-right font-mono font-bold">{{ e.annual_ctc | number:'1.2-2' }}</td>
+        <td class="text-right font-mono">{{ e.monthly_gross | number:'1.2-2' }}</td>
+        <td class="text-right font-mono text-rose-600">{{ e.total_deductions | number:'1.2-2' }}</td>
+        <td class="text-right font-mono font-bold text-emerald-700">{{ e.estimated_net_salary | number:'1.2-2' }}</td>
+        <td>
+          <span *ngIf="e.bank.bankDetailsComplete" class="text-emerald-700 font-semibold"><i class="pi pi-check-circle mr-1"></i>{{ e.bank.maskedAccountNumber }}</span>
+          <span *ngIf="!e.bank.bankDetailsComplete" class="text-rose-600 font-semibold"><i class="pi pi-exclamation-circle mr-1"></i>Incomplete</span>
+        </td>
+        <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="statusClass(e.salary_status)">{{ e.salary_status }}</span></td>
+        <td class="text-right whitespace-nowrap">
+          <button pButton icon="pi pi-eye" pTooltip="Salary Profile & History" class="p-button-text p-button-sm" (click)="openProfileDrawer(e)"></button>
+          <button pButton icon="pi pi-sliders-h" label="Assign / Revise" class="p-button-text p-button-sm" (click)="openAssignModal(e)"></button>
+          <button *ngIf="e.salary_status === 'ACTIVE'" pButton icon="pi pi-pause" pTooltip="Hold Salary" class="p-button-text p-button-danger p-button-sm" (click)="openHoldModal(e, 'HOLD')"></button>
+          <button *ngIf="e.salary_status === 'ON_HOLD'" pButton icon="pi pi-play" pTooltip="Release Salary" class="p-button-text p-button-success p-button-sm" (click)="openHoldModal(e, 'RELEASE')"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="10" class="p-6 text-center text-xs text-slate-400">No employees match your filter.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- Assign / Revise Salary Modal -->
+<p-dialog [(visible)]="showAssignModal" [modal]="true" [style]="{ width: '860px', maxWidth: '95vw' }" [header]="'Assign / Revise Salary — ' + (selectedEmployee?.full_name || '')">
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 text-xs">
+    <form [formGroup]="assignForm" class="md:col-span-6 space-y-3">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Salary Structure Template *</label>
+        <select formControlName="structure_id" (change)="previewSalary()" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+          <option *ngFor="let s of structures" [ngValue]="s.id">{{ s.name }} ({{ s.structure_code }})</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Annual CTC *</label>
+          <input type="number" formControlName="annual_ctc" (change)="previewSalary()" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Effective Date *</label>
+          <input type="date" formControlName="effective_from" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Revision Type</label>
+          <select formControlName="revision_type" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            <option value="INITIAL">Initial Assignment</option>
+            <option value="INCREMENT">Salary Increment</option>
+            <option value="REVISION">Structure Revision</option>
+            <option value="ADJUSTMENT">Salary Adjustment</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Tax Regime</label>
+          <select formControlName="tax_regime" (change)="previewSalary()" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            <option value="NEW">New Regime</option>
+            <option value="OLD">Old Regime</option>
+            <option value="NONE">No Tax / Exempt</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-3 pt-1">
+        <label class="flex items-center gap-1.5"><input type="checkbox" formControlName="pf_opted" (change)="previewSalary()" /> PF Opted</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" formControlName="esi_applicable" (change)="previewSalary()" /> ESI Applicable</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" formControlName="pt_applicable" (change)="previewSalary()" /> PT Applicable</label>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Revision Reason / Notes</label>
+        <input type="text" formControlName="reason" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+    </form>
+
+    <div class="md:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h4 class="font-bold text-slate-800">Backend Breakup Preview</h4>
+        <button type="button" pButton label="Calculate" icon="pi pi-refresh" class="p-button-text p-button-sm" [loading]="previewing" (click)="previewSalary()"></button>
+      </div>
+      <div *ngIf="previewBreakup" class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-white border rounded-lg p-2"><p class="text-[10px] text-slate-400">Monthly CTC</p><p class="font-bold font-mono">{{ previewBreakup.monthly_ctc | number:'1.2-2' }}</p></div>
+          <div class="bg-white border rounded-lg p-2"><p class="text-[10px] text-slate-400">Monthly Gross</p><p class="font-bold font-mono">{{ previewBreakup.monthly_gross | number:'1.2-2' }}</p></div>
+          <div class="bg-white border rounded-lg p-2"><p class="text-[10px] text-slate-400">Deductions</p><p class="font-bold font-mono text-rose-600">{{ previewBreakup.total_deductions | number:'1.2-2' }}</p></div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2"><p class="text-[10px] text-emerald-700">Est. Take-Home</p><p class="font-black font-mono text-emerald-700">{{ previewBreakup.estimated_net_salary | number:'1.2-2' }}</p></div>
+        </div>
+        <div class="bg-white border rounded-lg p-2.5 space-y-1 max-h-40 overflow-y-auto">
+          <p class="text-[10px] font-bold text-emerald-700 uppercase">Earnings</p>
+          <div *ngFor="let e of previewBreakup.earnings" class="flex justify-between"><span>{{ e.name }}</span><span class="font-mono">{{ e.monthly_amount | number:'1.2-2' }}</span></div>
+          <p class="text-[10px] font-bold text-rose-700 uppercase pt-2">Deductions</p>
+          <div *ngFor="let d of previewBreakup.deductions" class="flex justify-between"><span>{{ d.name }}</span><span class="font-mono text-rose-600">{{ d.monthly_amount | number:'1.2-2' }}</span></div>
+          <p class="text-[10px] font-bold text-violet-700 uppercase pt-2">Employer Contributions</p>
+          <div *ngFor="let c of previewBreakup.contributions" class="flex justify-between"><span>{{ c.name }}</span><span class="font-mono text-violet-700">{{ c.monthly_amount | number:'1.2-2' }}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showAssignModal = false"></button>
+    <button pButton label="Confirm & Save Salary" icon="pi pi-check" class="p-button-sm" [loading]="savingAssign" (click)="submitAssign()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Hold / Release Modal -->
+<p-dialog [(visible)]="showHoldModal" [modal]="true" [style]="{ width: '440px', maxWidth: '95vw' }" [header]="holdAction === 'HOLD' ? 'Hold Employee Salary' : 'Release Employee Salary'">
+  <div class="space-y-3 text-xs pt-2">
+    <p>Employee: <strong>{{ selectedEmployee?.full_name }}</strong> ({{ selectedEmployee?.employee_code }})</p>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Reason {{ holdAction === 'HOLD' ? '*' : '(Optional)' }}</label>
+      <textarea rows="3" [(ngModel)]="holdReason" class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showHoldModal = false"></button>
+    <button pButton [label]="holdAction === 'HOLD' ? 'Place On Hold' : 'Release Salary'" class="p-button-sm" [class.p-button-danger]="holdAction === 'HOLD'" [loading]="savingHold" (click)="submitHoldRelease()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Profile & Revision History Drawer -->
+<p-drawer [(visible)]="showProfileDrawer" position="right" [style]="{ width: '560px', maxWidth: '96vw' }" [header]="'Salary Profile — ' + (selectedEmployee?.full_name || '')">
+  <div *ngIf="selectedEmployee" class="space-y-5 text-xs">
+    <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border">
+      <div><span class="text-slate-400 block">Annual CTC</span><strong class="text-sm font-mono">{{ selectedEmployee.annual_ctc | number:'1.2-2' }}</strong></div>
+      <div><span class="text-slate-400 block">Monthly Gross</span><strong class="text-sm font-mono">{{ selectedEmployee.monthly_gross | number:'1.2-2' }}</strong></div>
+      <div><span class="text-slate-400 block">Employer Contrib.</span><strong class="text-sm font-mono text-violet-700">{{ selectedEmployee.employer_contributions | number:'1.2-2' }}</strong></div>
+      <div><span class="text-slate-400 block">Est. Net Salary</span><strong class="text-sm font-mono text-emerald-700">{{ selectedEmployee.estimated_net_salary | number:'1.2-2' }}</strong></div>
+      <div><span class="text-slate-400 block">Bank Account</span><strong>{{ selectedEmployee.bank.maskedAccountNumber || 'Incomplete' }}</strong></div>
+      <div><span class="text-slate-400 block">PAN (Masked)</span><strong>{{ selectedEmployee.bank.maskedPan || '-' }}</strong></div>
+    </div>
+
+    <div>
+      <h4 class="font-bold text-slate-800 mb-2">Salary Revision History ({{ profileHistory.length }})</h4>
+      <div *ngIf="profileHistory.length; else noHist" class="space-y-2">
+        <div *ngFor="let h of profileHistory" class="p-3 rounded-lg border bg-white flex justify-between items-center">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]">{{ h.revision_type }}</span>
+            <p class="font-semibold text-slate-800 mt-1">Effective: {{ h.effective_from | slice:0:10 }}</p>
+            <p class="text-[11px] text-slate-500">{{ h.reason || 'Salary updated' }}</p>
+          </div>
+          <div class="text-right font-mono">
+            <div class="font-bold text-slate-800">Gross: {{ (h.monthly_gross || h.monthly_salary) | number:'1.2-2' }}</div>
+            <div class="text-[11px] text-emerald-700" *ngIf="h.monthly_net">Net: {{ h.monthly_net | number:'1.2-2' }}</div>
+          </div>
+        </div>
+      </div>
+      <ng-template #noHist><p class="text-slate-400 text-center py-6">No salary revisions recorded yet.</p></ng-template>
+    </div>
+  </div>
+</p-drawer>

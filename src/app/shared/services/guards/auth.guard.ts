@@ -52,6 +52,14 @@ export const authGuard: CanActivateFn = (route: ActivatedRouteSnapshot, state: R
     return router.createUrlTree([authService.getDashboardRoute()]);
   }
 
+  if (targetUrl.includes('/payroll')) {
+    const allowedPayrollPrefixes = ['payroll', 'payroll_admin', 'payroll_approver', 'hradmin', 'hr_admin', 'hr', 'admin', 'superadmin', 'super_admin', 'developer'];
+    const canAccessPayroll = allowedPayrollPrefixes.some((r) => activeRole === r || activeRole.includes('payroll'));
+    if (!canAccessPayroll) {
+      return router.createUrlTree([authService.getDashboardRoute()]);
+    }
+  }
+
   const isAuth = authService.isAuthenticated();
   // console.log('isAuthenticated:', isAuth);
 

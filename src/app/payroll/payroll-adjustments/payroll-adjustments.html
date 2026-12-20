@@ -1,0 +1,105 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex flex-wrap items-center gap-2">
+    <select [(ngModel)]="selectedMonth" (change)="loadAdjustments()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+      <option *ngFor="let m of months" [ngValue]="m.value">{{ m.label }}</option>
+    </select>
+    <select [(ngModel)]="selectedYear" (change)="loadAdjustments()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+      <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
+    </select>
+    <button pButton icon="pi pi-sync" label="Sync Approved Expenses" class="p-button-sm p-button-outlined" [loading]="syncingExpenses" (click)="syncExpenses()"></button>
+    <button pButton icon="pi pi-plus" label="Add Adjustment / Arrear" class="p-button-sm" (click)="openAddModal()"></button>
+  </div>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <h3 class="text-sm font-bold text-slate-800">Arrears, Bonuses, Recoveries & Manual Adjustments ({{ filteredAdjustments.length }})</h3>
+    <input type="text" [(ngModel)]="search" placeholder="Search employee, title, reason..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-64" />
+  </div>
+
+  <p-table [value]="filteredAdjustments" [loading]="loading" [paginator]="true" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+        <th pSortableColumn="employee_name">Employee <p-sortIcon field="employee_name"></p-sortIcon></th>
+        <th pSortableColumn="adjustment_type">Type <p-sortIcon field="adjustment_type"></p-sortIcon></th>
+        <th>Title & Audit Reason</th>
+        <th>Category</th>
+        <th class="text-right" pSortableColumn="amount">Amount <p-sortIcon field="amount"></p-sortIcon></th>
+        <th>Status</th>
+        <th class="text-right">Action</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-a>
+      <tr class="text-xs">
+        <td>
+          <div class="font-bold text-slate-800">{{ a.employee_name }}</div>
+          <div class="text-[11px] text-slate-400 font-mono">{{ a.employee_code }}</div>
+        </td>
+        <td class="font-mono text-[11px]">{{ a.adjustment_type }}</td>
+        <td>
+          <div class="font-semibold text-slate-800">{{ a.title }}</div>
+          <div class="text-[11px] text-slate-500">{{ a.reason }}</div>
+        </td>
+        <td>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="a.category === 'EARNING' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'">
+            {{ a.category }}
+          </span>
+        </td>
+        <td class="text-right font-mono font-bold" [ngClass]="a.category === 'EARNING' ? 'text-emerald-700' : 'text-rose-600'">
+          {{ a.category === 'EARNING' ? '+' : '-' }}{{ a.amount | number:'1.2-2' }}
+        </td>
+        <td>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+            [ngClass]="a.status === 'APPLIED' ? 'bg-blue-100 text-blue-700' : a.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-500'">
+            {{ a.status }}
+          </span>
+        </td>
+        <td class="text-right">
+          <button *ngIf="a.status === 'PENDING'" pButton icon="pi pi-times" label="Cancel" class="p-button-text p-button-danger p-button-sm" (click)="cancelAdjustment(a)"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">No payroll adjustments for this period.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog [(visible)]="showModal" [modal]="true" [style]="{ width: '540px', maxWidth: '95vw' }" header="Add Payroll Adjustment / Arrear">
+  <form [formGroup]="form" class="space-y-3 text-xs pt-2">
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Employee *</label>
+      <select formControlName="employee_id" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        <option *ngFor="let e of employees" [ngValue]="e.employee_id">{{ e.full_name }} ({{ e.employee_code }})</option>
+      </select>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Adjustment Type *</label>
+        <select formControlName="adjustment_type" (change)="onTypeChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+          <option *ngFor="let t of adjustmentTypes" [value]="t.value">{{ t.label }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Amount *</label>
+        <input type="number" step="0.01" formControlName="amount" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+      </div>
+    </div>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Title / Line Item Label *</label>
+      <input type="text" formControlName="title" placeholder="e.g. Q3 Performance Bonus or Jan Arrear" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Audit Reason (Mandatory) *</label>
+      <textarea rows="3" formControlName="reason" placeholder="Document why this adjustment is applied..." class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+    </div>
+    <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_taxable" /> Taxable Adjustment</label>
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showModal = false"></button>
+    <button pButton label="Save Adjustment" icon="pi pi-check" class="p-button-sm" [loading]="saving" (click)="submitAdjustment()"></button>
+  </ng-template>
+</p-dialog>

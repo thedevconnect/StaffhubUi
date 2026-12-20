@@ -1,0 +1,63 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex flex-wrap items-center gap-2">
+    <button pButton icon="pi pi-file" label="CSV" class="p-button-sm p-button-outlined" [disabled]="!filteredRows.length" (click)="exportCsv()"></button>
+    <button pButton icon="pi pi-file-excel" label="Excel" class="p-button-sm p-button-success p-button-outlined" [disabled]="!filteredRows.length" (click)="exportExcel()"></button>
+    <button pButton icon="pi pi-file-pdf" label="PDF" class="p-button-sm p-button-danger p-button-outlined" [disabled]="!filteredRows.length" (click)="exportPdf()"></button>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <!-- 15 Reports Sidebar -->
+  <div class="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-3 shadow-sm space-y-1 h-fit">
+    <p class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Payroll Report Catalog (15)</p>
+    <button *ngFor="let r of reportCatalog" (click)="selectReport(r.key)"
+      class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition"
+      [ngClass]="selectedReport === r.key ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-slate-100'">
+      <span>{{ r.label }}</span>
+      <span class="text-[10px] opacity-75">{{ r.group }}</span>
+    </button>
+  </div>
+
+  <!-- Report Data Table -->
+  <div class="lg:col-span-9 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-bold text-slate-800">{{ reportData?.title || 'Payroll Report' }}</h3>
+        <p class="text-xs text-slate-500">{{ filteredRows.length }} rows · Currency: {{ reportData?.currency?.code || 'INR' }}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select [(ngModel)]="selectedMonth" (change)="loadReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+          <option *ngFor="let m of months" [ngValue]="m.value">{{ m.label }}</option>
+        </select>
+        <select [(ngModel)]="selectedYear" (change)="loadReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+          <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
+        </select>
+        <input type="text" [(ngModel)]="search" placeholder="Filter table..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-44" />
+        <button pButton icon="pi pi-refresh" class="p-button-sm p-button-outlined" [loading]="loading" (click)="loadReport()"></button>
+      </div>
+    </div>
+
+    <p-table [value]="filteredRows" [loading]="loading" [paginator]="true" [rows]="12" styleClass="p-datatable-sm p-datatable-striped" [scrollable]="true">
+      <ng-template pTemplate="header">
+        <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+          <th *ngFor="let col of reportData?.columns || []" [pSortableColumn]="col.key">
+            {{ col.label }} <p-sortIcon [field]="col.key"></p-sortIcon>
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row>
+        <tr class="text-xs">
+          <td *ngFor="let col of reportData?.columns || []" class="whitespace-nowrap">
+            {{ row[col.key] !== null && row[col.key] !== undefined ? row[col.key] : '-' }}
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td [attr.colspan]="(reportData?.columns?.length || 1)" class="p-8 text-center text-xs text-slate-400">No records found for this report and filter selection.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

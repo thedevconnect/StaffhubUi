@@ -1,0 +1,119 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex items-center gap-2">
+    <select [(ngModel)]="selectedRunId" (change)="loadRunDetails()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs min-w-[230px]">
+      <option *ngFor="let r of runs" [ngValue]="r.id">{{ r.run_code }} — {{ r.period_label }} ({{ r.status }})</option>
+    </select>
+    <button pButton icon="pi pi-refresh" class="p-button-sm p-button-outlined" [loading]="loading" (click)="loadRunDetails()"></button>
+  </div>
+</div>
+
+<div *ngIf="selectedRun" class="space-y-5">
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-bold text-slate-800">{{ selectedRun.run_code }} — Employee Payroll Review</h3>
+        <p class="text-xs text-slate-500">Status: <strong>{{ selectedRun.status }}</strong> · Period: {{ selectedRun.period_label }} · Total Net: <strong class="text-emerald-700">{{ selectedRun.total_net_pay | number:'1.2-2' }}</strong></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="text" [(ngModel)]="search" placeholder="Search employee..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-52" />
+        <select [(ngModel)]="deptFilter" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+          <option value="ALL">All Departments</option>
+          <option *ngFor="let d of departments" [value]="d">{{ d }}</option>
+        </select>
+      </div>
+    </div>
+
+    <p-table [value]="filteredEmployees" [loading]="loading" [paginator]="true" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+          <th pSortableColumn="employee_name">Employee <p-sortIcon field="employee_name"></p-sortIcon></th>
+          <th pSortableColumn="department">Dept <p-sortIcon field="department"></p-sortIcon></th>
+          <th class="text-center">Payable / LOP</th>
+          <th class="text-right" pSortableColumn="gross_earnings">Gross <p-sortIcon field="gross_earnings"></p-sortIcon></th>
+          <th class="text-right">Deductions</th>
+          <th class="text-right">Employer Contrib.</th>
+          <th class="text-right" pSortableColumn="net_payable">Net Pay <p-sortIcon field="net_payable"></p-sortIcon></th>
+          <th class="text-right">Prev Variance</th>
+          <th class="text-right">Inspect</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-e>
+        <tr class="text-xs">
+          <td>
+            <div class="font-bold text-slate-800">{{ e.employee_name }}</div>
+            <div class="text-[11px] text-slate-400 font-mono">{{ e.employee_code }} · {{ e.designation }}</div>
+          </td>
+          <td>{{ e.department }}</td>
+          <td class="text-center font-mono">{{ e.payable_days }}/{{ e.divisor_days }} <span *ngIf="e.lop_days > 0" class="text-rose-600 font-bold">(LOP {{ e.lop_days }})</span></td>
+          <td class="text-right font-mono">{{ e.gross_earnings | number:'1.2-2' }}</td>
+          <td class="text-right font-mono text-rose-600">{{ e.total_deductions | number:'1.2-2' }}</td>
+          <td class="text-right font-mono text-violet-700">{{ e.total_employer_contributions | number:'1.2-2' }}</td>
+          <td class="text-right font-mono font-bold text-emerald-700">{{ e.net_payable | number:'1.2-2' }}</td>
+          <td class="text-right font-mono">
+            <span *ngIf="netVariance(e) !== null" [ngClass]="(netVariance(e) || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'">
+              {{ (netVariance(e) || 0) >= 0 ? '+' : '' }}{{ netVariance(e) | number:'1.2-2' }}
+            </span>
+            <span *ngIf="netVariance(e) === null" class="text-slate-400">—</span>
+          </td>
+          <td class="text-right">
+            <button pButton icon="pi pi-search-plus" label="Full Breakup" class="p-button-text p-button-sm" (click)="openEmployeeDetail(e)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">No employees found in this payroll run.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<div *ngIf="!selectedRun && !loading" class="bg-white border rounded-xl p-10 text-center text-xs text-slate-400">
+  No payroll runs available to review yet. Generate a payroll run first from Payroll Processing.
+</div>
+
+<!-- Employee Payroll Detail Drawer -->
+<p-drawer [(visible)]="showDetailDrawer" position="right" [style]="{ width: '600px', maxWidth: '96vw' }" [header]="'Employee Payroll Details — ' + (selectedEmp?.employee_name || '')">
+  <div *ngIf="selectedEmp" class="space-y-4 text-xs">
+    <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border">
+      <div><span class="text-slate-400 block">Employee ID</span><strong class="font-mono">{{ selectedEmp.employee_code }}</strong></div>
+      <div><span class="text-slate-400 block">Department / Role</span><strong>{{ selectedEmp.department }} · {{ selectedEmp.designation }}</strong></div>
+      <div><span class="text-slate-400 block">Bank (Masked)</span><strong>{{ selectedEmp.bank_snapshot?.maskedAccountNumber || 'Incomplete' }}</strong></div>
+      <div><span class="text-slate-400 block">PAN (Masked)</span><strong>{{ selectedEmp.bank_snapshot?.maskedPan || '-' }}</strong></div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-2 text-center bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+      <div><span class="text-[10px] text-indigo-600 block">Calendar</span><strong>{{ selectedEmp.calendar_days }}</strong></div>
+      <div><span class="text-[10px] text-indigo-600 block">Present</span><strong>{{ selectedEmp.present_days }}</strong></div>
+      <div><span class="text-[10px] text-indigo-600 block">Paid Leaves</span><strong>{{ selectedEmp.paid_leave_days }}</strong></div>
+      <div><span class="text-[10px] text-rose-600 block">LOP Days</span><strong class="text-rose-700">{{ selectedEmp.lop_days }}</strong></div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="border rounded-xl p-3 space-y-1.5">
+        <p class="font-bold text-emerald-700 uppercase text-[10px]">Earnings</p>
+        <div *ngFor="let e of selectedEmp.earnings" class="flex justify-between"><span>{{ e.component_name }}</span><span class="font-mono font-semibold">{{ e.amount | number:'1.2-2' }}</span></div>
+        <div class="flex justify-between border-t pt-1.5 font-bold"><span>Gross Earnings</span><span class="font-mono">{{ selectedEmp.gross_earnings | number:'1.2-2' }}</span></div>
+      </div>
+      <div class="border rounded-xl p-3 space-y-1.5">
+        <p class="font-bold text-rose-700 uppercase text-[10px]">Deductions</p>
+        <div *ngFor="let d of selectedEmp.deductions" class="flex justify-between"><span>{{ d.component_name }}</span><span class="font-mono text-rose-600">{{ d.amount | number:'1.2-2' }}</span></div>
+        <div class="flex justify-between border-t pt-1.5 font-bold text-rose-700"><span>Total Deductions</span><span class="font-mono">{{ selectedEmp.total_deductions | number:'1.2-2' }}</span></div>
+      </div>
+    </div>
+
+    <div class="border rounded-xl p-3 space-y-1.5">
+      <p class="font-bold text-violet-700 uppercase text-[10px]">Employer Contributions & Tax</p>
+      <div *ngFor="let c of selectedEmp.contributions" class="flex justify-between"><span>{{ c.component_name }}</span><span class="font-mono text-violet-700">{{ c.amount | number:'1.2-2' }}</span></div>
+      <div class="flex justify-between border-t pt-1.5"><span>Monthly Taxable Income</span><span class="font-mono font-semibold">{{ selectedEmp.taxable_income | number:'1.2-2' }}</span></div>
+      <div class="flex justify-between"><span>Previous Month Net</span><span class="font-mono">{{ selectedEmp.previous_net_payable !== null ? (selectedEmp.previous_net_payable | number:'1.2-2') : 'N/A' }}</span></div>
+    </div>
+
+    <div class="rounded-xl bg-indigo-950 text-white p-4 flex justify-between items-center">
+      <div><p class="text-[10px] uppercase text-indigo-300">Net Payable Salary</p><p class="text-xl font-black font-mono">{{ selectedEmp.net_payable | number:'1.2-2' }}</p></div>
+      <span class="px-3 py-1 rounded-full bg-white/15 font-bold">{{ selectedEmp.status }}</span>
+    </div>
+  </div>
+</p-drawer>
