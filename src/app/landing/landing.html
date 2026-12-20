@@ -2,7 +2,7 @@
   <div
     class="min-h-screen bg-white dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200 antialiased selection:bg-indigo-500 selection:text-white relative">
 
-    <!-- Blob Background Container to prevent horizontal scroll overflow and keep sticky headers active -->
+    <!-- Blob Background Container -->
     <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
       <div
         class="absolute top-0 left-1/4 w-96 h-96 bg-indigo-200 dark:bg-indigo-900/10 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-30 animate-blob">
@@ -13,9 +13,6 @@
       <div
         class="absolute top-1/2 left-1/3 w-96 h-96 bg-indigo-100 dark:bg-indigo-900/5 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-20 animate-blob animation-delay-4000">
       </div>
-    </div>
-    <div>
-
     </div>
 
     <!-- Navbar -->
@@ -31,11 +28,11 @@
           <div class="flex flex-col">
             <span class="text-base font-black tracking-wider text-slate-900 dark:text-white uppercase">StaffHub</span>
             <span
-              class="text-[8px] font-semibold text-slate-400 dark:text-slate-500 -mt-1 tracking-wider uppercase">HRMS &  Payroll</span>
+              class="text-[8px] font-semibold text-slate-400 dark:text-slate-500 -mt-1 tracking-wider uppercase">HRMS, Payroll &amp; Mobile</span>
           </div>
         </div>
 
-        <nav class="hidden md:flex items-center gap-5 lg:gap-7">
+        <nav class="hidden lg:flex items-center gap-5 xl:gap-6">
           <a (click)="scrollTo('home')"
             class="text-xs lg:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Home</a>
 
@@ -43,51 +40,59 @@
             (mouseleave)="isRolesMenuOpen = false">
             <a
               class="text-xs lg:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors flex items-center gap-1">
-              Roles & Modules <i class="pi pi-chevron-down text-[9px]"></i>
+              Modules <i class="pi pi-chevron-down text-[9px]"></i>
             </a>
 
             <div
-              class="absolute top-[85%] left-0 mt-1 w-60 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl transition-all duration-300 flex flex-col p-2 z-50"
+              class="absolute top-[85%] left-0 mt-1 w-72 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl transition-all duration-300 flex flex-col p-2.5 z-50"
               [ngClass]="isRolesMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'">
-              <span class="text-[9px] font-bold text-indigo-500 uppercase px-3 py-1.5">HR Admin Features</span>
+              <span class="text-[9px] font-bold text-indigo-500 uppercase px-3 py-1">HR Admin &amp; Onboarding</span>
+              <a (click)="openModuleDetails('pre-onboarding'); isRolesMenuOpen = false"
+                class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
+                <i class="pi pi-send text-sky-500"></i> Pre-Onboarding &amp; e-Sign Offers
+              </a>
               <a (click)="openModuleDetails('onboarding'); isRolesMenuOpen = false"
                 class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
-                <i class="pi pi-user-plus text-indigo-500"></i> Employee Onboarding
-              </a>
-              <a (click)="openModuleDetails('leave'); isRolesMenuOpen = false"
-                class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
-                <i class="pi pi-check-square text-rose-500"></i> Leave Approvals
-              </a>
-              <a (click)="openModuleDetails('regularization'); isRolesMenuOpen = false"
-                class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
-                <i class="pi pi-clock text-amber-500"></i> Regularization
+                <i class="pi pi-user-plus text-indigo-500"></i> Employee Onboarding &amp; Directory
               </a>
 
               <div class="h-px bg-slate-100 dark:bg-slate-800 my-1.5 mx-2"></div>
 
-              <span class="text-[9px] font-bold text-emerald-500 uppercase px-3 py-1.5">Employee Self Service</span>
-              <a (click)="openModuleDetails('calendar'); isRolesMenuOpen = false"
+              <span class="text-[9px] font-bold text-teal-500 uppercase px-3 py-1">Enterprise Payroll</span>
+              <a (click)="openModuleDetails('salary-prep'); isRolesMenuOpen = false"
                 class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
-                <i class="pi pi-calendar text-emerald-500"></i> Attendance Calendar
+                <i class="pi pi-user-edit text-teal-500"></i> Employee Salary Preparation
               </a>
-              <a (click)="openModuleDetails('gps'); isRolesMenuOpen = false"
+              <a (click)="openModuleDetails('payroll'); isRolesMenuOpen = false"
                 class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
-                <i class="pi pi-map-marker text-blue-500"></i> Live GPS Swipe
+                <i class="pi pi-calculator text-emerald-500"></i> Statutory Engine, Approvals &amp; Payslips
               </a>
-              <a (click)="openModuleDetails('profile'); isRolesMenuOpen = false"
+
+              <div class="h-px bg-slate-100 dark:bg-slate-800 my-1.5 mx-2"></div>
+
+              <span class="text-[9px] font-bold text-violet-500 uppercase px-3 py-1">ESS &amp; Android Mobile App</span>
+              <a (click)="openModuleDetails('mobile-face'); isRolesMenuOpen = false"
                 class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
-                <i class="pi pi-id-card text-purple-500"></i> Employee Profile
+                <i class="pi pi-camera text-violet-500"></i> AI Face &amp; GPS Attendance
+              </a>
+              <a (click)="openModuleDetails('leave'); isRolesMenuOpen = false"
+                class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
+                <i class="pi pi-check-square text-rose-500"></i> Leaves, Short Leaves &amp; Accruals
               </a>
             </div>
           </div>
+
+          <a (click)="scrollTo('features')"
+            class="text-xs lg:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Features</a>
+          <a (click)="scrollTo('mobile-app')"
+            class="text-xs lg:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer flex items-center gap-1.5">
+            <i class="pi pi-android text-emerald-500 text-xs"></i> Mobile App
+            <span class="px-1.5 py-0.5 text-[9px] font-extrabold uppercase rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">APK</span>
+          </a>
+          <a (click)="scrollTo('platform-architecture')"
+            class="text-xs lg:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Roles &amp; Security</a>
           <a (click)="scrollTo('pricing')"
             class="text-xs lg:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Pricing</a>
-          <a (click)="scrollTo('mobile-app')"
-            class="text-xs lg:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Mobile
-            App</a>
-          <a (click)="scrollTo('features')"
-            class="text-xs lg:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Key
-            Features</a>
           <a (click)="scrollTo('contact')"
             class="text-xs lg:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors cursor-pointer flex items-center gap-1">
             Let's Connect <i class="pi pi-arrow-right text-[9px]"></i>
@@ -97,14 +102,14 @@
         <div class="flex items-center gap-2 relative">
           <!-- Light/Dark Mode Switcher -->
           <button (click)="toggleDarkMode()"
-            class="w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 text-sm transition-colors"
+            class="w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 text-sm transition-colors cursor-pointer"
             title="Toggle Theme">
             <i [class]="isDarkMode ? 'pi pi-sun' : 'pi pi-moon'"></i>
           </button>
 
           <!-- Color Palette Switcher -->
           <button (click)="toggleColorMenu()"
-            class="w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 text-sm transition-colors"
+            class="w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 text-sm transition-colors cursor-pointer"
             title="Change Accent Color">
             <i class="pi pi-palette"></i>
           </button>
@@ -117,7 +122,7 @@
               Theme</span>
             <div class="grid grid-cols-4 gap-2">
               <button *ngFor="let color of colorsList" (click)="selectColor(color)"
-                class="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110" [title]="color | titlecase"
+                class="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer" [title]="color | titlecase"
                 [ngClass]="{
                   'bg-indigo-600': color === 'indigo',
                   'bg-emerald-600': color === 'emerald',
@@ -134,13 +139,20 @@
             </div>
           </div>
 
+          <button (click)="downloadAndroidApk()"
+            class="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-xs transition-all duration-200 cursor-pointer"
+            title="Download StaffHub Android App APK">
+            <i class="pi pi-android text-xs"></i> Get APK
+          </button>
+
           <button (click)="registerCompany()"
-            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 border font-semibold text-xs rounded-xl transition-all duration-200"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 border font-semibold text-xs rounded-xl transition-all duration-200 cursor-pointer"
             [ngClass]="borderClass">
             <i class="pi pi-building text-xs"></i> Register Company
           </button>
+
           <button (click)="login()"
-            class="inline-flex items-center gap-1.5 px-4 py-2 text-white font-semibold text-xs rounded-xl shadow-md transition-all duration-200"
+            class="inline-flex items-center gap-1.5 px-4 py-2 text-white font-semibold text-xs rounded-xl shadow-md transition-all duration-200 cursor-pointer"
             [ngClass]="bgClass">
             <i class="pi pi-sign-in text-xs"></i> Portal Login
           </button>
@@ -157,81 +169,88 @@
           <div
             class="inline-flex self-center lg:self-start items-center gap-2 px-3.5 py-1 border border-indigo-100 dark:border-slate-800 rounded-full text-[11px] font-semibold uppercase tracking-wider"
             [ngClass]="textTintClass">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Smarter HR solution, tailored for
-            every business
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            Complete Cloud HRMS, Enterprise Payroll &amp; Android Mobile App
           </div>
 
           <h1
             class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white leading-[1.15] tracking-tight">
             Manage Your Entire Workforce <br class="hidden sm:inline" />
-            <span class="bg-clip-text text-transparent bg-gradient-to-r" [ngClass]="heroGradient">Effortlessly &
-              Smartly</span>
+            <span class="bg-clip-text text-transparent bg-gradient-to-r" [ngClass]="heroGradient">On Web &amp; Mobile
+              Effortlessly</span>
           </h1>
 
           <p
-            class="text-slate-500 dark:text-slate-400 text-sm sm:text-base leading-relaxed max-w-lg mx-auto lg:mx-0 font-normal">
-            StaffHub is a state-of-the-art Human Resource Management System. From real-time geolocation attendance to
-            automated payroll processing, empower your organization with an all-in-one digital workspace.
+            class="text-slate-500 dark:text-slate-400 text-sm sm:text-base leading-relaxed max-w-xl mx-auto lg:mx-0 font-normal">
+            StaffHub unifies Pre-Onboarding, AI Face &amp; GPS Attendance, Leave Automation, and Enterprise Payroll
+            (India &amp; UAE statutory engine, maker-checker approvals &amp; PDF payslips) in one multi-tenant platform —
+            with a ready-to-install <strong>Android Mobile App</strong>.
           </p>
 
           <!-- CTA Buttons -->
           <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-1">
             <button (click)="registerCompany()"
-              class="px-5 py-3 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-lg transition-all duration-200 flex items-center gap-2"
+              class="px-5 py-3 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-lg transition-all duration-200 flex items-center gap-2 cursor-pointer"
               [ngClass]="bgClass">
-              <i class="pi pi-building text-sm"></i> Get Started: Register Company
+              <i class="pi pi-building text-sm"></i> Register Company
+            </button>
+            <button (click)="downloadAndroidApk()"
+              class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-lg shadow-emerald-600/20 transition-all duration-200 flex items-center gap-2 cursor-pointer">
+              <i class="pi pi-android text-sm"></i> Download Android APK
+              <span *ngIf="apkInfo.sizeMB" class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-md font-bold">v{{ apkInfo.version }}</span>
             </button>
             <button (click)="login()"
-              class="px-5 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all duration-200 flex items-center gap-2">
+              class="px-5 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all duration-200 flex items-center gap-2 cursor-pointer">
               <i class="pi pi-lock text-sm"></i> Staff Login
             </button>
           </div>
 
-          <!-- Inline Quick Features -->
+          <!-- Inline Quick Highlights -->
           <div
-            class="grid grid-cols-2 gap-x-4 gap-y-2 max-w-md mx-auto lg:mx-0 mt-4 border-t border-slate-200/60 dark:border-slate-800/60 pt-4">
+            class="grid grid-cols-2 gap-x-4 gap-y-2 max-w-lg mx-auto lg:mx-0 mt-3 border-t border-slate-200/60 dark:border-slate-800/60 pt-4">
             <div class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <i class="pi pi-check text-emerald-500 text-xs"></i> 30-day free trial
+              <i class="pi pi-check text-emerald-500 text-xs"></i> Multi-Tenant Company Isolation
             </div>
             <div class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <i class="pi pi-check text-emerald-500 text-xs"></i> No forced contracts
+              <i class="pi pi-check text-emerald-500 text-xs"></i> Direct Android APK Ready
             </div>
             <div class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <i class="pi pi-check text-emerald-500 text-xs"></i> No credit card required
+              <i class="pi pi-check text-emerald-500 text-xs"></i> India &amp; UAE Payroll Engine
             </div>
             <div class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <i class="pi pi-check text-emerald-500 text-xs"></i> Hassle-free setup
+              <i class="pi pi-check text-emerald-500 text-xs"></i> 30-Day Risk-Free Trial
             </div>
           </div>
         </div>
 
-        <!-- Hero Dashboard Mockup -->
+        <!-- Hero Live Workspace Mockup -->
         <div class="relative w-full max-w-lg mx-auto lg:max-w-none z-10">
-          <!-- Floating Elements -->
+          <!-- Floating Badge 1 -->
           <div
             class="absolute -top-3 -left-3 sm:-top-4 sm:-left-4 bg-white/95 dark:bg-slate-950/95 backdrop-blur border border-slate-100 dark:border-slate-800 rounded-xl p-2.5 sm:p-3 shadow-lg flex items-center gap-2.5 animate-bounce-slow z-20">
             <div class="w-8 h-8 bg-emerald-500 rounded-lg flex items-center justify-center text-white text-sm shrink-0">
-              <i class="pi pi-map-marker"></i>
+              <i class="pi pi-camera"></i>
             </div>
             <div class="flex flex-col">
-              <span class="text-xs font-semibold text-slate-900 dark:text-white">GPS Attendance Verified</span>
-              <span class="text-[9px] text-slate-400">Checked with accurate lat/long</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">AI Face &amp; GPS Verified</span>
+              <span class="text-[9px] text-slate-400">Selfie + Street Address Saved</span>
             </div>
           </div>
 
+          <!-- Floating Badge 2 -->
           <div
             class="absolute -bottom-3 -right-3 sm:-bottom-4 sm:-right-4 bg-white/95 dark:bg-slate-950/95 backdrop-blur border border-slate-100 dark:border-slate-800 rounded-xl p-2.5 sm:p-3 shadow-lg flex items-center gap-2.5 animate-float z-20">
             <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm shrink-0"
               [ngClass]="bgClass">
-              <i class="pi pi-wallet"></i>
+              <i class="pi pi-file-pdf"></i>
             </div>
             <div class="flex flex-col">
-              <span class="text-xs font-semibold text-slate-900 dark:text-white">Payroll Cycle Completed</span>
-              <span class="text-[9px] text-emerald-500 font-semibold">Salaries Transferred ✓</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Payroll Approved &amp; Paid</span>
+              <span class="text-[9px] text-emerald-500 font-semibold">PDF Payslips Ready in ESS ✓</span>
             </div>
           </div>
 
-          <!-- Main Card Mockup -->
+          <!-- Main Dashboard Mockup Card -->
           <div
             class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
@@ -239,11 +258,11 @@
                 <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span>
                 <span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 ml-1.5">StaffHub Live
-                  Dashboard</span>
+                <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 ml-1.5">StaffHub Unified Portal</span>
               </div>
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" [ngClass]="textTintClass">ESS
-                Panel</span>
+              <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full" [ngClass]="textTintClass">
+                ESS • HR • Payroll ▾
+              </span>
             </div>
 
             <!-- Mockup Stats Grid -->
@@ -255,8 +274,8 @@
                   Shift</span>
                 <span class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white block mt-0.5">10:00 AM -
                   07:00 PM</span>
-                <span class="text-[9px] font-semibold text-emerald-500 mt-0.5 block flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Active Shift
+                <span class="text-[9px] font-semibold text-emerald-500 mt-0.5 flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Geofence Active
                 </span>
               </div>
               <div
@@ -270,49 +289,44 @@
                   <div class="h-full rounded-full transition-all duration-1000 ease-linear" [ngClass]="bgClass"
                     [style.width.%]="shiftProgress"></div>
                 </div>
-                <span class="text-[9px] font-semibold mt-0.5 block" [ngClass]="textColor">Progressing...</span>
+                <span class="text-[9px] font-semibold mt-0.5 block" [ngClass]="textColor">Live Timer Synced</span>
               </div>
             </div>
 
-            <!-- Mockup Map Check-In Verification -->
+            <!-- Enterprise Payroll & Attendance Sync Strip -->
             <div
               class="border border-slate-100 dark:border-slate-850 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-950/40 mb-4">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Live GPS Regularization
-                  Verification</span>
-                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded" [ngClass]="textTintClass">Lat: 28.6139 | Lng:
-                  77.2090</span>
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Salary Preparation &amp; Proration Sync</span>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded" [ngClass]="textTintClass">PF • ESI • PT • TDS / UAE</span>
               </div>
               <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-                <div class="h-full bg-indigo-600 rounded-full animate-pulse" [style.width.%]="80" [ngClass]="bgClass">
-                </div>
+                <div class="h-full bg-indigo-600 rounded-full" [style.width.%]="92" [ngClass]="bgClass"></div>
               </div>
               <div class="flex justify-between items-center mt-2">
-                <span class="text-[9px] text-slate-400 dark:text-slate-500 font-medium">Auto-fetching
-                  coordinates...</span>
+                <span class="text-[9px] text-slate-400 dark:text-slate-500 font-medium">Attendance, Leaves &amp; Onboarding CTC synced</span>
                 <span class="text-[9px] font-semibold text-emerald-500 flex items-center gap-1"><i
-                    class="pi pi-check-circle"></i> Success</span>
+                    class="pi pi-check-circle"></i> Maker-Checker Ready</span>
               </div>
             </div>
 
-            <!-- Mockup Recent Request List -->
+            <!-- Mockup Live Queue -->
             <div class="flex flex-col gap-2">
-              <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Pending Actions Queue</span>
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Unified Approvals &amp; Actions</span>
               <div
                 class="flex items-center justify-between p-2.5 border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950/20 rounded-xl shadow-xs">
                 <div class="flex items-center gap-2.5">
                   <div
-                    class="w-7 h-7 rounded-lg bg-yellow-50 dark:bg-yellow-950/20 flex items-center justify-center text-yellow-600 text-xs shrink-0">
-                    <i class="pi pi-calendar-plus"></i>
+                    class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 flex items-center justify-center text-emerald-600 text-xs shrink-0">
+                    <i class="pi pi-user-plus"></i>
                   </div>
                   <div class="flex flex-col">
-                    <span class="text-xs font-semibold text-slate-900 dark:text-white">Casual Leave Application</span>
-                    <span class="text-[9px] text-slate-400 dark:text-slate-500">Employee: Alice Admin</span>
+                    <span class="text-xs font-semibold text-slate-900 dark:text-white">Pre-Onboarding &rarr; Salary Setup</span>
+                    <span class="text-[9px] text-slate-400 dark:text-slate-500">Offer e-Signed • Pending HR Confirmation</span>
                   </div>
                 </div>
                 <span
-                  class="text-[9px] font-semibold text-yellow-600 bg-yellow-50 dark:bg-yellow-950/20 dark:text-yellow-400 px-2 py-0.5 rounded">Pending
-                  Approval</span>
+                  class="text-[9px] font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400 px-2 py-0.5 rounded">Auto-Synced</span>
               </div>
             </div>
           </div>
@@ -326,29 +340,24 @@
       class="py-14 md:py-20 bg-slate-50/50 dark:bg-slate-950/40 relative overflow-hidden border-t border-slate-100 dark:border-slate-850 z-10">
       <div class="container mx-auto px-4 sm:px-6">
 
-        <!-- Section Header -->
         <div class="max-w-3xl mx-auto text-center mb-12">
-          <span class="text-xs font-bold uppercase tracking-widest block mb-1.5" [ngClass]="textColor">Workforce
-            Flow</span>
-          <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">The
-            StaffHub Lifecycle Experience</h2>
+          <span class="text-xs font-bold uppercase tracking-widest block mb-1.5" [ngClass]="textColor">End-to-End Lifecycle</span>
+          <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">How
+            StaffHub Runs Your Organization</h2>
           <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-3 leading-relaxed">
-            From self-onboarding to employee attendance, geolocation validation, admin approvals, automated payroll
-            generation, and payslip downloads—manage all tasks smoothly in one system.
+            Every workflow connects seamlessly — from company onboarding and candidate offer letters to mobile AI Face
+            attendance, maker-checker payroll approval, and official PDF payslips.
           </p>
         </div>
 
-        <!-- Pipeline Steps Grid -->
         <div class="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-
-          <!-- Connecting Line for Larger Screens -->
           <div class="hidden lg:block absolute top-1/2 left-4 right-4 h-0.5 bg-dashed -translate-y-10 z-0"></div>
 
-          <!-- Step 1: Onboarding -->
+          <!-- Step 1 -->
           <div
             class="relative bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-6 rounded-2xl shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 z-10 flex flex-col gap-3 group">
             <div
-              class="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/20 rounded-xl flex items-center justify-center text-xl group-hover:text-white transition-all duration-300 shadow-sm shadow-indigo-600/5"
+              class="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/20 rounded-xl flex items-center justify-center text-xl group-hover:text-white transition-all duration-300"
               [ngClass]="[textColor, 'group-hover:' + bgClass.split(' ')[0]]">
               <i class="pi pi-building"></i>
             </div>
@@ -356,359 +365,572 @@
               class="absolute top-6 right-6 text-3xl sm:text-4xl font-extrabold text-slate-200 dark:text-slate-800 select-none">
               01</div>
             <div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">Onboard Company</h3>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">Company Signup &amp; Approval</h3>
               <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-                Register your company portal. Submit profile parameters to request activation from the Super Admin
-                approval queue.
+                Register with address autocomplete &amp; rate-limited security. Super Admin approves activation and
+                configures your company's country payroll access.
               </p>
             </div>
           </div>
 
-          <!-- Step 2: Employee ESS & GPS -->
+          <!-- Step 2 -->
           <div
             class="relative bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-6 rounded-2xl shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 z-10 flex flex-col gap-3 group">
             <div
-              class="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300 shadow-sm shadow-emerald-600/5">
-              <i class="pi pi-map-marker"></i>
+              class="w-12 h-12 bg-sky-50 dark:bg-sky-950/20 text-sky-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-sky-600 group-hover:text-white transition-all duration-300">
+              <i class="pi pi-user-plus"></i>
             </div>
             <div
               class="absolute top-6 right-6 text-3xl sm:text-4xl font-extrabold text-slate-200 dark:text-slate-800 select-none">
               02</div>
             <div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">Employee ESS & GPS</h3>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">Pre-Onboarding &amp; Salary Sync</h3>
               <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-                Employees log in to swipe in/out with coordinates check, regularization applications, holiday calendar
-                verification, and shift schedules.
+                Verify candidate docs, issue e-sign offer letters, and convert to Employee in 1 click — auto-preparing
+                leave credits and Pending Salary Setup.
               </p>
             </div>
           </div>
 
-          <!-- Step 3: HR Admin Queue Approvals -->
+          <!-- Step 3 -->
           <div
             class="relative bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-6 rounded-2xl shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 z-10 flex flex-col gap-3 group">
             <div
-              class="w-12 h-12 bg-amber-50 dark:bg-amber-950/20 text-amber-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-amber-600 group-hover:text-white transition-all duration-300 shadow-sm shadow-amber-600/5">
-              <i class="pi pi-check-square"></i>
+              class="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
+              <i class="pi pi-mobile"></i>
             </div>
             <div
               class="absolute top-6 right-6 text-3xl sm:text-4xl font-extrabold text-slate-200 dark:text-slate-800 select-none">
               03</div>
             <div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">HR Admin Verification</h3>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">Web &amp; Mobile Face/GPS Swipe</h3>
               <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-                HR admins access dynamic logs, verify employee check-in details, and approve/reject regularization
-                requests and leave letters instantly.
+                Staff clock in from the Android APK or Web with AI Face photo capture, geofence validation, leave
+                requests, and manager regularization approvals.
               </p>
             </div>
           </div>
 
-          <!-- Step 4: Payroll & Salary Slips -->
+          <!-- Step 4 -->
           <div
             class="relative bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-6 rounded-2xl shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 z-10 flex flex-col gap-3 group">
             <div
-              class="w-12 h-12 bg-rose-50 dark:bg-rose-950/20 text-rose-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-rose-600 group-hover:text-white transition-all duration-300 shadow-sm shadow-rose-600/5">
+              class="w-12 h-12 bg-rose-50 dark:bg-rose-950/20 text-rose-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-rose-600 group-hover:text-white transition-all duration-300">
               <i class="pi pi-wallet"></i>
             </div>
             <div
               class="absolute top-6 right-6 text-3xl sm:text-4xl font-extrabold text-slate-200 dark:text-slate-800 select-none">
               04</div>
             <div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">Automated Payroll & Slips</h3>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">Enterprise Payroll &amp; PDF Slips</h3>
               <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-                The automated system computes monthly salaries based on approved shifts. Employees can download salary
-                slips directly from their ESS profile.
+                Auto-prorate joining/exit days &amp; LOP, apply India/UAE policies, complete Maker-Checker approval, and
+                release downloadable PDF payslips to ESS.
               </p>
             </div>
           </div>
 
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile App Showcase & Direct APK Download Section (PROMINENT!) -->
+    <section id="mobile-app"
+      class="py-20 md:py-28 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
+      <div class="container mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-6xl">
+
+        <!-- Authentic StaffHub Android App Mockup (Left Side) -->
+        <div class="relative w-full max-w-sm mx-auto flex items-center justify-center">
+          <div class="absolute w-72 h-72 rounded-full blur-3xl opacity-20 dark:opacity-30 -z-10" [ngClass]="bgClass"></div>
+
+          <!-- Smartphone Shell -->
+          <div
+            class="w-[306px] h-[615px] bg-slate-950 rounded-[46px] p-3 border-4 border-slate-800 dark:border-slate-700 shadow-2xl relative flex flex-col overflow-hidden">
+            <!-- Top Camera Pill -->
+            <div
+              class="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-5 bg-slate-950 rounded-full z-30 flex items-center justify-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+              <span class="w-10 h-1 bg-slate-800 rounded-full"></span>
+            </div>
+
+            <!-- Real StaffHub Mobile App Screen Preview -->
+            <div class="w-full h-full bg-slate-50 dark:bg-slate-950 rounded-[36px] flex flex-col overflow-hidden select-none">
+              <!-- Purple/Brand App Banner matching StaffHub Mobile App -->
+              <div class="bg-gradient-to-r from-indigo-700 to-purple-700 px-4 pt-9 pb-4 text-white">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-xs font-extrabold">ST</div>
+                    <div>
+                      <p class="text-[9px] text-white/75 leading-none">Good Morning,</p>
+                      <p class="text-xs font-extrabold leading-tight">StaffHub Member</p>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[9px] font-bold">ESS ▾</span>
+                </div>
+              </div>
+
+              <!-- App Content -->
+              <div class="p-3.5 flex-1 flex flex-col gap-3 overflow-y-auto">
+                <!-- Live Clock Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <p class="text-[9px] text-slate-400 font-semibold">General Shift • 10:00 AM - 07:00 PM</p>
+                      <p class="text-base font-black text-slate-900 dark:text-white mt-0.5">{{ loggedHoursStr }}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[9px] font-bold">Clocked In</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-[9px] font-bold">
+                    <div class="flex items-center justify-center gap-1 text-indigo-600 dark:text-indigo-400">
+                      <i class="pi pi-camera text-[10px]"></i> AI Face Clock-In
+                    </div>
+                    <div class="flex items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400">
+                      <i class="pi pi-map-marker text-[10px]"></i> Geofence &amp; Logs
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Quick Actions Grid -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200/80 dark:border-slate-800">
+                  <p class="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider mb-2">Quick Actions</p>
+                  <div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="flex flex-col items-center gap-1">
+                      <span class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 flex items-center justify-center text-xs"><i class="pi pi-clock"></i></span>
+                      <span class="text-[8px] font-semibold text-slate-600 dark:text-slate-400">Swipe</span>
+                    </div>
+                    <div class="flex flex-col items-center gap-1">
+                      <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center text-xs"><i class="pi pi-calendar-plus"></i></span>
+                      <span class="text-[8px] font-semibold text-slate-600 dark:text-slate-400">Leave</span>
+                    </div>
+                    <div class="flex flex-col items-center gap-1">
+                      <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center text-xs"><i class="pi pi-history"></i></span>
+                      <span class="text-[8px] font-semibold text-slate-600 dark:text-slate-400">Regularize</span>
+                    </div>
+                    <div class="flex flex-col items-center gap-1">
+                      <span class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center text-xs"><i class="pi pi-receipt"></i></span>
+                      <span class="text-[8px] font-semibold text-slate-600 dark:text-slate-400">Expenses</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Leave Balances -->
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="bg-white dark:bg-slate-900 rounded-xl p-2 border border-slate-200/80 dark:border-slate-800 border-t-2 border-t-indigo-500">
+                    <p class="text-[8px] text-slate-400 font-bold">Earned</p>
+                    <p class="text-xs font-black text-slate-800 dark:text-white">5.0 d</p>
+                  </div>
+                  <div class="bg-white dark:bg-slate-900 rounded-xl p-2 border border-slate-200/80 dark:border-slate-800 border-t-2 border-t-emerald-500">
+                    <p class="text-[8px] text-slate-400 font-bold">Casual</p>
+                    <p class="text-xs font-black text-slate-800 dark:text-white">2.5 d</p>
+                  </div>
+                  <div class="bg-white dark:bg-slate-900 rounded-xl p-2 border border-slate-200/80 dark:border-slate-800 border-t-2 border-t-sky-500">
+                    <p class="text-[8px] text-slate-400 font-bold">Sick</p>
+                    <p class="text-xs font-black text-slate-800 dark:text-white">3.0 d</p>
+                  </div>
+                </div>
+
+                <!-- My Team Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-2.5 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-600 flex items-center justify-center text-xs"><i class="pi pi-users"></i></span>
+                    <div>
+                      <p class="text-[10px] font-bold text-slate-800 dark:text-white">Team Attendance</p>
+                      <p class="text-[8px] text-slate-400">Live swipe-in for direct reportees</p>
+                    </div>
+                  </div>
+                  <i class="pi pi-chevron-right text-[10px] text-slate-400"></i>
+                </div>
+              </div>
+
+              <!-- Bottom Tab Bar -->
+              <div class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 py-2 grid grid-cols-4 text-center text-[8px] font-bold text-slate-400">
+                <span class="text-indigo-600"><i class="pi pi-home block text-xs mb-0.5"></i>Home</span>
+                <span><i class="pi pi-clock block text-xs mb-0.5"></i>Me</span>
+                <span><i class="pi pi-calendar block text-xs mb-0.5"></i>Leave</span>
+                <span><i class="pi pi-user block text-xs mb-0.5"></i>Account</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Direct Android APK Download & Highlights -->
+        <div class="flex flex-col gap-5 text-center lg:text-left">
+          <div class="inline-flex self-center lg:self-start items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Android APK Ready • v{{ apkInfo.version }}
+            <span *ngIf="apkInfo.sizeMB">• {{ apkInfo.sizeMB }} MB</span>
+          </div>
+
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+            Download the StaffHub <br />
+            <span class="text-emerald-600 dark:text-emerald-400">Android Mobile App</span>
+          </h2>
+
+          <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
+            Built with React Native &amp; Expo for fast everyday HR operations. Employees, Managers, and HR Admins across
+            all registered companies can install the official StaffHub Android APK right now and sign in directly with
+            their company credentials.
+          </p>
+
+          <!-- Key Mobile Feature Pills -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-violet-100 dark:bg-violet-950/50 text-violet-600 flex items-center justify-center shrink-0"><i class="pi pi-camera text-sm"></i></span>
+              <div>
+                <p class="text-xs font-bold text-slate-800 dark:text-white">AI Face Attendance</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Camera selfie + exact street address saved</p>
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-950/50 text-indigo-600 flex items-center justify-center shrink-0"><i class="pi pi-sliders-h text-sm"></i></span>
+              <div>
+                <p class="text-xs font-bold text-slate-800 dark:text-white">Unified Role Switcher</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Switch ESS, Manager &amp; HR Admin seamlessly</p>
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center shrink-0"><i class="pi pi-map-marker text-sm"></i></span>
+              <div>
+                <p class="text-xs font-bold text-slate-800 dark:text-white">GPS Geofencing &amp; Leaves</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Apply leaves, short leaves &amp; regularizations</p>
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-950/50 text-sky-600 flex items-center justify-center shrink-0"><i class="pi pi-shield text-sm"></i></span>
+              <div>
+                <p class="text-xs font-bold text-slate-800 dark:text-white">One Multi-Tenant APK</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Works for every company with JWT isolation</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Download Action Buttons -->
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-2">
+            <!-- Primary Direct APK Download Button -->
+            <button type="button" (click)="downloadAndroidApk(true)"
+              class="flex items-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3.5 rounded-2xl cursor-pointer transition-all shadow-lg shadow-emerald-600/25 hover:-translate-y-0.5">
+              <i class="pi pi-android text-2xl"></i>
+              <div class="flex flex-col text-left">
+                <span class="text-[10px] uppercase font-bold text-emerald-100 tracking-wider">Direct Download ({{ apkInfo.minAndroid }})</span>
+                <span class="text-sm font-extrabold -mt-0.5 flex items-center gap-2">
+                  Download Android APK
+                  <i class="pi pi-download text-xs"></i>
+                </span>
+              </div>
+            </button>
+
+            <!-- Install Guide Button -->
+            <button type="button" (click)="openApkInstallGuide()"
+              class="flex items-center gap-2 px-5 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer transition-all">
+              <i class="pi pi-question-circle text-sm text-indigo-500"></i>
+              How to Install APK
+            </button>
+
+            <!-- iOS Coming Soon Badge -->
+            <div
+              class="flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 px-4 py-3 rounded-2xl select-none">
+              <i class="pi pi-apple text-xl"></i>
+              <div class="flex flex-col text-left">
+                <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">iOS App Store</span>
+                <span class="text-xs font-extrabold -mt-0.5">Coming Soon</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-400 dark:text-slate-500 flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1">
+            <span><i class="pi pi-check-circle text-emerald-500 mr-1"></i>Package: <span class="font-mono">{{ apkInfo.packageName }}</span></span>
+            <span *ngIf="apkInfo.sizeMB">• Size: <strong>{{ apkInfo.sizeMB }} MB</strong></span>
+            <span>• Connected to live StaffHub Cloud</span>
+          </p>
         </div>
 
       </div>
     </section>
 
-    <!-- StaffHub Features Showcase (Matching HR Partner Layout) -->
+    <!-- Complete 12-Module StaffHub HRMS & Payroll Features Showcase -->
     <section id="features"
       class="py-14 md:py-20 bg-slate-50/50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/80 relative z-10">
       <div class="container mx-auto px-4 sm:px-6 max-w-6xl">
 
-        <!-- Top Header & Action Row -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-12">
           <div>
+            <span class="text-xs font-extrabold uppercase tracking-widest block mb-1" [ngClass]="textColor">12 Integrated Modules</span>
             <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              StaffHub HRMS Features
+              StaffHub HRMS &amp; Payroll Features
             </h2>
             <p class="text-slate-500 dark:text-slate-400 text-sm md:text-base mt-1.5 font-medium">
-              Everything you need to manage your HR records, attendance, payroll, and employee processes
+              Click any module below to explore how StaffHub automates HR, attendance, mobile self-service, and enterprise payroll.
             </p>
           </div>
           <div class="shrink-0">
-            <button (click)="login()"
-              class="px-5 py-2.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs uppercase tracking-wider shadow-sm hover:shadow-md transition-all duration-300 flex items-center gap-2 cursor-pointer">
-              <span>View All Features</span>
+            <button (click)="registerCompany()"
+              class="px-5 py-2.5 rounded-full text-white font-bold text-xs uppercase tracking-wider shadow-sm hover:shadow-md transition-all duration-300 flex items-center gap-2 cursor-pointer"
+              [ngClass]="bgClass">
+              <span>Start Free Trial</span>
               <i class="pi pi-arrow-right text-[10px]"></i>
             </button>
           </div>
         </div>
 
-        <!-- 2-Column Features Showcase Grid (Matching Design Layout) -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
+        <!-- 2-Column 12-Module Showcase Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
 
-          <!-- 1. Employee Directory & Profiles -->
-          <div (click)="openModuleDetails('profile')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-rose-100/80 dark:bg-rose-950/40 text-rose-500 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+          <!-- 1. Pre-Onboarding & Digital Offers -->
+          <div (click)="openModuleDetails('pre-onboarding')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-sky-100/80 dark:bg-sky-950/40 text-sky-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
+              <i class="pi pi-send"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Pre-Onboarding &amp; Digital Offer Letters
+                </h3>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+              </div>
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Tokenized candidate portal for 8 mandatory documents, digital CTC offer acceptance with e-signature, and 1-click conversion into Employee &amp; Pending Salary Setup.
+              </p>
+            </div>
+          </div>
+
+          <!-- 2. Employee Onboarding & Directory -->
+          <div (click)="openModuleDetails('onboarding')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-indigo-100/80 dark:bg-indigo-950/40 text-indigo-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
               <i class="pi pi-id-card"></i>
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Employee Records & Profiles
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Employee Onboarding &amp; Directory
                 </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
               </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                One accessible place to store contact data, documents, assigned assets, emergency details, and
-                department hierarchies.
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Centralized employee records, reporting managers, verified bank &amp; PAN profiles (masked in payroll), gallery avatars, and assigned company assets.
               </p>
             </div>
           </div>
 
-          <!-- 2. Attendance Swipe & Live GPS Geofencing -->
+          <!-- 3. AI Face Attendance & Android App -->
+          <div (click)="openModuleDetails('mobile-face')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-violet-100/80 dark:bg-violet-950/40 text-violet-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
+              <i class="pi pi-camera"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  AI Face Attendance &amp; Android Mobile App
+                </h3>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+              </div>
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Direct-download Android APK with live camera Face Clock-In/Out, full street address tagging, filterable photo logs, and unified ESS/HR Admin switching.
+              </p>
+            </div>
+          </div>
+
+          <!-- 4. Live GPS Geofencing -->
           <div (click)="openModuleDetails('gps')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-sky-100/80 dark:bg-sky-950/40 text-sky-500 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-blue-100/80 dark:bg-blue-950/40 text-blue-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
               <i class="pi pi-map-marker"></i>
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Attendance Swipe & Live GPS Geofencing
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Live GPS Swipe &amp; Office Geofencing
                 </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
               </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Real-time swipe in/out with live GPS location tracking, IP address validation, and automatic 4:00 AM
-                swipe-out protection.
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Enforce office radius boundaries, grant custom GPS work-locations for remote or field staff, bind mobile devices, and prevent missed swipe-outs at 4:00 AM.
               </p>
             </div>
           </div>
 
-          <!-- 3. Attendance Regularization & Missed Swipes -->
-          <div (click)="openModuleDetails('regularization')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-emerald-100/80 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
-              <i class="pi pi-clock"></i>
+          <!-- 5. Employee Salary Preparation -->
+          <div (click)="openModuleDetails('salary-prep')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-teal-100/80 dark:bg-teal-950/40 text-teal-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
+              <i class="pi pi-user-edit"></i>
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Attendance Regularization Requests
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Employee Salary Preparation Workbench
                 </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
               </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Apply for regularization for missing swipes or late marks with GPS verification, remark explanations,
-                and manager approval queues.
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Manage every employee's salary with 7 live KPIs, two-way Monthly &harr; Annual CTC setup, joining-month proration, hold/release controls, and full audit history.
               </p>
             </div>
           </div>
 
-          <!-- 4. Leave Requests, Accruals & Calendar -->
-          <div (click)="openModuleDetails('leave')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-cyan-100/80 dark:bg-cyan-950/40 text-cyan-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
-              <i class="pi pi-calendar-plus"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Leave Requests, Accruals & Approvals
-                </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
-              </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Auto-credit 1.0 EL & 0.5 CL monthly balances. Submit leave applications with half-day/full-day options
-                and track team attendance calendars.
-              </p>
-            </div>
-          </div>
-
-          <!-- 5. Probation & Confirmation Tracker -->
-          <div (click)="openModuleDetails('probation')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-amber-100/80 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
-              <i class="pi pi-user-check"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Probation Reviews & Confirmation Tracker
-                </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
-              </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Monitor 6-month employee probation evaluations, mid-term performance appraisals, manager ratings, and
-                confirmation status decisions.
-              </p>
-            </div>
-          </div>
-
-          <!-- 6. Expense Reimbursements & Receipts -->
-          <div (click)="openModuleDetails('expense')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-rose-100/80 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
-              <i class="pi pi-receipt"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Expense Claims & Receipt Attachments
-                </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
-              </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Submit expense reimbursement claims with official travel location, dates, bill photos, itemized
-                breakdown, and HR approval workflows.
-              </p>
-            </div>
-          </div>
-
-          <!-- 7. Support Ticket Helpdesk -->
-          <div (click)="openModuleDetails('ticket')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-purple-100/80 dark:bg-purple-950/40 text-purple-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
-              <i class="pi pi-ticket"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Support Ticket Helpdesk
-                </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
-              </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Raise and track support tickets for Administration, HR-CRG, and IT Helpdesk. CC team members and
-                collaborate via comment timelines.
-              </p>
-            </div>
-          </div>
-
-          <!-- 8. Task Management & Work Collaboration -->
-          <div (click)="openModuleDetails('task')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-blue-100/80 dark:bg-blue-950/40 text-blue-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
-              <i class="pi pi-briefcase"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Task Management & Kanban Boards
-                </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
-              </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Assign and collaborate on team tasks with Kanban board & Table views, progress sliders, due dates, and
-                real-time status updates.
-              </p>
-            </div>
-          </div>
-
-          <!-- 9. Automated Payroll & Salary Slips -->
+          <!-- 6. Enterprise Payroll & Statutory Engine -->
           <div (click)="openModuleDetails('payroll')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-teal-100/80 dark:bg-teal-950/40 text-teal-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-emerald-100/80 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
               <i class="pi pi-calculator"></i>
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Payroll Processing & Salary Slips
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Enterprise Payroll, Statutory Engine &amp; Payslips
                 </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
               </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Automated monthly salary calculation based on verified attendance, deductions, allowances, and
-                downloadable employee PDF salary slips.
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Configurable India (PF, ESI, State PT, New/Old TDS, Gratuity) &amp; UAE (WPS/EOSB) policies, Maker-Checker approvals, 15 exportable reports, and official PDF payslips.
               </p>
             </div>
           </div>
 
-          <!-- 10. Resignation & Exit Interview Management -->
+          <!-- 7. Leave Accruals & Short Leaves -->
+          <div (click)="openModuleDetails('leave')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-cyan-100/80 dark:bg-cyan-950/40 text-cyan-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
+              <i class="pi pi-calendar-plus"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Leave Accruals, Short Leaves &amp; Approvals
+                </h3>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+              </div>
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Auto-credit 1.0 EL &amp; 0.5 CL monthly + joining pro-rata balances. Submit full-day, half-day, or short leaves synced directly with payroll LOP.
+              </p>
+            </div>
+          </div>
+
+          <!-- 8. Attendance Regularization & Calendar -->
+          <div (click)="openModuleDetails('regularization')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-amber-100/80 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
+              <i class="pi pi-clock"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Attendance Regularization &amp; Monthly Calendar
+                </h3>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+              </div>
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Visual monthly calendar with company holidays, weekly offs, missed-swipe regularization workflows, and instant Reporting Manager approvals.
+              </p>
+            </div>
+          </div>
+
+          <!-- 9. Probation & Performance Reviews -->
+          <div (click)="openModuleDetails('probation')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-orange-100/80 dark:bg-orange-950/40 text-orange-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
+              <i class="pi pi-user-check"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Probation &amp; Performance Reviews
+                </h3>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+              </div>
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Evaluate direct reportees, track 6-month probation milestones, separate manager vs HR final appraisal ratings, and manage confirmations.
+              </p>
+            </div>
+          </div>
+
+          <!-- 10. Expense Claims & Payroll Sync -->
+          <div (click)="openModuleDetails('expense')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-rose-100/80 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
+              <i class="pi pi-receipt"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Expense Claims &amp; Payroll Reimbursement Sync
+                </h3>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+              </div>
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Upload travel &amp; meal receipts, approve claims online, and sync settled reimbursements straight into monthly payroll adjustments in one click.
+              </p>
+            </div>
+          </div>
+
+          <!-- 11. Support Helpdesk & Kanban Tasks -->
+          <div (click)="openModuleDetails('ticket')"
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-purple-100/80 dark:bg-purple-950/40 text-purple-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
+              <i class="pi pi-briefcase"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Support Helpdesk &amp; Kanban Task Boards
+                </h3>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+              </div>
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Raise HR, IT &amp; Admin helpdesk tickets and collaborate across projects using Kanban boards, task tables, priority tags, and progress sliders.
+              </p>
+            </div>
+          </div>
+
+          <!-- 12. Resignation & Offboarding -->
           <div (click)="openModuleDetails('exit')"
-            class="flex items-start gap-4 group cursor-pointer p-3.5 rounded-2xl hover:bg-white dark:hover:bg-slate-900 transition-all duration-300">
-            <div
-              class="w-14 h-14 rounded-full bg-indigo-100/80 dark:bg-indigo-950/40 text-indigo-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+            class="flex items-start gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-800 transition-all duration-300">
+            <div class="w-13 h-13 rounded-2xl bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
               <i class="pi pi-file-export"></i>
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between">
-                <h3
-                  class="text-base md:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  Resignation & Exit Interview Management
+                <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  Resignation, Exit Interviews &amp; Offboarding
                 </h3>
-                <i
-                  class="pi pi-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+                <i class="pi pi-chevron-right text-xs text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
               </div>
-              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1 font-normal">
-                Submit digital resignation applications, track notice period countdowns, conduct exit interview surveys,
-                and handle offboarding clearance.
+              <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                Digital resignations, notice-period tracking, exit interviews, final-month exit proration, and automatic session revocation upon deactivation.
               </p>
             </div>
           </div>
 
         </div>
-
       </div>
 
-      <!-- Details Dialog Modal -->
+      <!-- Module Details Modal -->
       <p-dialog [(visible)]="isModuleDialogVisible" [modal]="true" [dismissableMask]="true" [draggable]="false"
-        [style]="{ width: '90vw', maxWidth: '450px' }" styleClass="rounded-3xl overflow-hidden shadow-2xl">
+        [style]="{ width: '90vw', maxWidth: '470px' }" styleClass="rounded-3xl overflow-hidden shadow-2xl">
         <ng-template pTemplate="header">
           <div class="w-full flex justify-center pt-2 relative">
-            <!-- Lordicon Animated Graphic -->
             <lord-icon *ngIf="selectedModule?.lordIcon" [attr.src]="selectedModule?.lordIcon" trigger="loop"
-              delay="1000" style="width:100px;height:100px" colors="primary:#121331,secondary:#6366f1"></lord-icon>
+              delay="1000" style="width:92px;height:92px" colors="primary:#121331,secondary:#6366f1"></lord-icon>
+            <div *ngIf="!selectedModule?.lordIcon && selectedModule"
+              class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl"
+              [ngClass]="selectedModule.bgClass + ' ' + selectedModule.textClass">
+              <i [class]="selectedModule.icon"></i>
+            </div>
           </div>
         </ng-template>
 
         <div class="px-2 pb-2 text-slate-600 dark:text-slate-400 text-center">
-          <h3 class="text-2xl font-black text-slate-900 dark:text-white mb-3">{{ selectedModule?.title }}</h3>
-          <p class="leading-relaxed mb-8 text-sm">{{ selectedModule?.description }}</p>
+          <h3 class="text-xl font-black text-slate-900 dark:text-white mb-2.5">{{ selectedModule?.title }}</h3>
+          <p class="leading-relaxed mb-6 text-sm">{{ selectedModule?.description }}</p>
 
           <div
             class="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-5 text-left border border-slate-100 dark:border-slate-800">
-            <h4 class="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider mb-4">Key Capabilities
-            </h4>
-            <ul class="flex flex-col gap-3">
-              <li *ngFor="let feature of selectedModule?.features" class="flex items-start gap-3 text-sm font-medium">
-                <i class="pi pi-check-circle text-emerald-500 mt-0.5 text-base"></i>
+            <h4 class="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider mb-3.5">Key Capabilities</h4>
+            <ul class="flex flex-col gap-2.5">
+              <li *ngFor="let feature of selectedModule?.features" class="flex items-start gap-2.5 text-xs sm:text-sm font-medium">
+                <i class="pi pi-check-circle text-emerald-500 mt-0.5 text-sm shrink-0"></i>
                 <span>{{ feature }}</span>
               </li>
             </ul>
@@ -716,7 +938,7 @@
         </div>
 
         <ng-template pTemplate="footer">
-          <div class="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex justify-end pt-3 border-t border-slate-100 dark:border-slate-800">
             <button pButton pRipple label="Got it" icon="pi pi-check" class="p-button-text font-bold"
               (click)="isModuleDialogVisible = false" [ngClass]="textColor"></button>
           </div>
@@ -724,124 +946,86 @@
       </p-dialog>
     </section>
 
-    <!-- Mobile App Showcase Section -->
-    <section id="mobile-app"
-      class="py-20 md:py-28 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
-      <div class="container mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+    <!-- Multi-Role Platform & Security Architecture -->
+    <section id="platform-architecture"
+      class="py-20 md:py-28 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
+      <div class="container mx-auto px-6 max-w-6xl">
 
-        <!-- Phone Mockup Container (Left Side) -->
-        <div class="relative w-full max-w-sm mx-auto flex items-center justify-center">
-
-          <!-- Decorative Glow Backdrop -->
-          <div class="absolute w-72 h-72 rounded-full blur-3xl opacity-20 dark:opacity-30 -z-10" [ngClass]="bgClass">
-          </div>
-
-          <!-- Smartphone Shell wrapper -->
-          <div
-            class="w-[300px] h-[600px] bg-slate-950 rounded-[48px] p-3 border-4 border-slate-800 dark:border-slate-700 shadow-2xl relative flex flex-col overflow-hidden">
-            <!-- Camera Speaker Notch -->
-            <div
-              class="absolute top-4 left-1/2 -translate-x-1/2 w-32 h-6 bg-slate-950 rounded-full z-30 flex items-center justify-center gap-1.5 px-3">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-900 border border-slate-800"></span>
-              <span class="w-12 h-1 bg-slate-800 rounded-full"></span>
-            </div>
-
-            <!-- Phone Screen content area -->
-            <div
-              class="w-full h-full bg-white dark:bg-slate-900 rounded-[38px] p-4 pt-10 flex flex-col gap-4 overflow-y-auto select-none border border-slate-900/10">
-              <!-- Mini Header -->
-              <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                <i class="pi pi-align-left text-slate-500"></i>
-                <span class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">StaffHub
-                  Go</span>
-                <i class="pi pi-cog text-slate-500"></i>
-              </div>
-
-              <!-- Mockup Metric Card 1: Orders -->
-              <div
-                class="border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-3 rounded-2xl flex justify-between items-start">
-                <div class="flex flex-col gap-1">
-                  <span class="text-[9px] font-extrabold text-slate-400 uppercase">Total Attendance</span>
-                  <span class="text-base font-black text-slate-900 dark:text-white">152 Swipes</span>
-                  <span class="text-[8px] text-emerald-500 font-bold">24 new check-ins today</span>
-                </div>
-                <div
-                  class="w-7 h-7 bg-blue-50 dark:bg-blue-950/40 text-blue-600 rounded-lg flex items-center justify-center text-xs">
-                  <i class="pi pi-check"></i>
-                </div>
-              </div>
-
-              <!-- Mockup Metric Card 2: Revenue -->
-              <div
-                class="border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-3 rounded-2xl flex justify-between items-start">
-                <div class="flex flex-col gap-1">
-                  <span class="text-[9px] font-extrabold text-slate-400 uppercase">Price Per Employee</span>
-                  <span class="text-base font-black text-slate-900 dark:text-white">$2.00 / month</span>
-                  <span class="text-[8px] text-emerald-500 font-bold">Only pay for active employees</span>
-                </div>
-                <div
-                  class="w-7 h-7 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 rounded-lg flex items-center justify-center text-xs">
-                  <i class="pi pi-wallet"></i>
-                </div>
-              </div>
-
-              <!-- Mockup Metric Card 3: Customers -->
-              <div
-                class="border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-3 rounded-2xl flex justify-between items-start">
-                <div class="flex flex-col gap-1">
-                  <span class="text-[9px] font-extrabold text-slate-400 uppercase">Active Employees</span>
-                  <span class="text-base font-black text-slate-900 dark:text-white">28,441</span>
-                  <span class="text-[8px] text-indigo-500 font-bold">520 newly registered</span>
-                </div>
-                <div
-                  class="w-7 h-7 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 rounded-lg flex items-center justify-center text-xs">
-                  <i class="pi pi-users"></i>
-                </div>
-              </div>
-
-              <!-- GPS Action Button inside Phone Mockup -->
-              <button
-                class="w-full mt-2 py-2 px-3 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/10"
-                [ngClass]="bgClass">
-                <i class="pi pi-map-marker"></i> Quick GPS Swipe-In
-              </button>
-            </div>
-          </div>
+        <div class="max-w-2xl mx-auto text-center mb-14">
+          <span class="text-xs font-extrabold uppercase tracking-widest block mb-2" [ngClass]="textColor">Role-Based Workspace</span>
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">Built for Every Role,
+            Hardened for Multi-Tenant Security</h2>
+          <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-3 leading-relaxed">
+            Every user lands in their ESS workspace first and switches seamlessly across assigned roles via a unified
+            dropdown — backed by strict JWT tenant isolation.
+          </p>
         </div>
 
-        <!-- Right Side Description -->
-        <div class="flex flex-col gap-6 text-center lg:text-left">
-          <span class="text-xs font-extrabold uppercase tracking-widest block" [ngClass]="textColor">Mobile App</span>
-          <h2 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">StaffHub Mobile App
-            <br /><span class="text-amber-500 text-2xl md:text-3xl">(Under Development)</span>
-          </h2>
-          <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base leading-relaxed mt-2">
-            Manage your daily workflow directly from your pocket. We are actively developing our mobile app so you will
-            soon be able to access all Employee Self
-            Service (ESS) operations, swipe in/out with geolocation checks, apply for regularizations, and download
-            payslips directly.
-          </p>
-
-          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 mt-2">
-            <!-- App Store button mockup -->
-            <div
-              class="flex items-center gap-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white px-5 py-3 rounded-2xl cursor-pointer select-none transition-all shadow-md">
-              <i class="pi pi-apple text-2xl"></i>
-              <div class="flex flex-col text-left">
-                <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Coming Soon on</span>
-                <span class="text-xs font-extrabold -mt-1">Apple App Store</span>
-              </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          <div class="bg-slate-50/70 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-7 rounded-3xl shadow-xs hover:shadow-md transition-all flex flex-col gap-3">
+            <div class="w-11 h-11 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 rounded-xl flex items-center justify-center text-lg">
+              <i class="pi pi-user"></i>
             </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Employee Self-Service (ESS) &amp; Managers</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
+              Swipe in/out on Web or Android APK, view own salary structure &amp; download PDF payslips, apply leaves,
+              and (for Reporting Managers) approve direct reportees' attendance &amp; leaves.
+            </p>
+          </div>
 
-            <!-- Google Play button mockup -->
-            <div
-              class="flex items-center gap-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white px-5 py-3 rounded-2xl cursor-pointer select-none transition-all shadow-md">
-              <i class="pi pi-android text-2xl"></i>
-              <div class="flex flex-col text-left">
-                <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Coming Soon on</span>
-                <span class="text-xs font-extrabold -mt-1">Google Play Store</span>
-              </div>
+          <div class="bg-slate-50/70 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-7 rounded-3xl shadow-xs hover:shadow-md transition-all flex flex-col gap-3">
+            <div class="w-11 h-11 bg-rose-50 dark:bg-rose-950/30 text-rose-600 rounded-xl flex items-center justify-center text-lg">
+              <i class="pi pi-sliders-h"></i>
             </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">HR Administration &amp; Pre-Onboarding</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
+              Manage candidate pre-onboarding, employee lifecycle, office geofences, device resets, celebrations feed,
+              company holidays, and Employee Salary Preparation.
+            </p>
+          </div>
+
+          <div class="bg-slate-50/70 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-7 rounded-3xl shadow-xs hover:shadow-md transition-all flex flex-col gap-3">
+            <div class="w-11 h-11 bg-teal-50 dark:bg-teal-950/30 text-teal-600 rounded-xl flex items-center justify-center text-lg">
+              <i class="pi pi-wallet"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Payroll Admin Workspace</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
+              Configure country/state statutory rules, salary components &amp; templates, adjustments/arrears,
+              generate monthly payroll runs, confirm payouts, and export 15 statutory reports.
+            </p>
+          </div>
+
+          <div class="bg-slate-50/70 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-7 rounded-3xl shadow-xs hover:shadow-md transition-all flex flex-col gap-3">
+            <div class="w-11 h-11 bg-amber-50 dark:bg-amber-950/30 text-amber-600 rounded-xl flex items-center justify-center text-lg">
+              <i class="pi pi-check-square"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Payroll Approver (Maker-Checker)</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
+              Independent financial governance: review calculated employee breakups, approve &amp; lock payroll runs or
+              reject with mandatory remarks, preventing unauthorized salary edits.
+            </p>
+          </div>
+
+          <div class="bg-slate-50/70 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-7 rounded-3xl shadow-xs hover:shadow-md transition-all flex flex-col gap-3">
+            <div class="w-11 h-11 bg-purple-50 dark:bg-purple-950/30 text-purple-600 rounded-xl flex items-center justify-center text-lg">
+              <i class="pi pi-building"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Super Admin Multi-Tenant Control</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
+              Approve new company registrations, manage company subscription status, toggle company-level payroll
+              modules, and configure country &amp; currency settings per tenant.
+            </p>
+          </div>
+
+          <div class="bg-slate-50/70 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-7 rounded-3xl shadow-xs hover:shadow-md transition-all flex flex-col gap-3">
+            <div class="w-11 h-11 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 rounded-xl flex items-center justify-center text-lg">
+              <i class="pi pi-shield"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Enterprise Security &amp; Audit Logs</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
+              JWT-scoped company isolation, Socket.IO auth, bcrypt password hashing, single-use OTP password reset,
+              masked bank/PAN details, rate limiting, and immutable audit logs.
+            </p>
           </div>
         </div>
 
@@ -850,26 +1034,24 @@
 
     <!-- Pricing Section -->
     <section id="pricing"
-      class="py-20 md:py-28 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
+      class="py-20 md:py-28 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
       <div class="container mx-auto px-6">
 
-        <!-- Section Header -->
         <div class="max-w-2xl mx-auto text-center mb-10">
           <span class="text-xs font-extrabold uppercase tracking-widest block mb-2" [ngClass]="textColor">Flexible
-            Pricing & Free Trial</span>
+            Pricing &amp; Free Trial</span>
           <h2 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
             Totally risk free. No contracts.
           </h2>
           <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-3 leading-relaxed">
-            You can try StaffHub totally free with no obligation whatsoever. During your trial you can use all features
-            and see how they work for your company. (There’s no credit card required.)
+            Try StaffHub Web HRMS, Enterprise Payroll, and the Android Mobile App with zero obligation and no credit
+            card required.
           </p>
         </div>
 
         <div
-          class="max-w-4xl mx-auto bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 md:p-12 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+          class="max-w-4xl mx-auto bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 md:p-12 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
 
-          <!-- Left Column: Risk Free Guarantee -->
           <div class="flex flex-col gap-4 text-left">
             <div
               class="w-14 h-14 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 rounded-2xl flex items-center justify-center text-2xl">
@@ -877,291 +1059,67 @@
             </div>
             <h3 class="text-2xl font-black text-slate-900 dark:text-white">Risk-Free Workspace</h3>
             <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
-              Once you sign up, there are no long-term forced contracts and you can cancel at any time. Pay as you go
-              with a hassle-free setup.
+              Start with 5 to 500+ employees, enable modules as you grow, and pay only for active staff with no long-term
+              lock-in.
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
               <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
-                <i class="pi pi-check-circle text-base"></i>
-                <span>30-Day Free Trial</span>
+                <i class="pi pi-check-circle text-base"></i><span>30-Day Free Trial</span>
               </div>
               <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
-                <i class="pi pi-check-circle text-base"></i>
-                <span>No Forced Contracts</span>
+                <i class="pi pi-check-circle text-base"></i><span>Android APK Included</span>
               </div>
               <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
-                <i class="pi pi-check-circle text-base"></i>
-                <span>No Credit Card Required</span>
+                <i class="pi pi-check-circle text-base"></i><span>No Credit Card Required</span>
               </div>
               <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
-                <i class="pi pi-check-circle text-base"></i>
-                <span>Hassle-Free Setup</span>
+                <i class="pi pi-check-circle text-base"></i><span>India &amp; UAE Ready</span>
               </div>
             </div>
           </div>
 
-          <!-- Right Column: Discuss with Team CTA -->
           <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 flex flex-col items-center text-center gap-4 shadow-sm">
+            class="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 flex flex-col items-center text-center gap-4 shadow-sm">
             <div
               class="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 rounded-full flex items-center justify-center text-xl">
               <i class="pi pi-comments"></i>
             </div>
-            <h4 class="text-lg font-black text-slate-900 dark:text-white">Discuss With Our Team</h4>
+            <h4 class="text-lg font-black text-slate-900 dark:text-white">Get Started Today</h4>
             <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-              Our clients use StaffHub because they love the system, not because they have to. Get a custom quote
-              tailored for your business.
+              Register your company portal in minutes, or download the StaffHub Android APK right away for your team.
             </p>
             <button (click)="registerCompany()"
-              class="w-full py-3 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md transition-transform hover:scale-105"
+              class="w-full py-3 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md transition-transform hover:scale-[1.02] cursor-pointer"
               [ngClass]="bgClass">
               Register Your Company
+            </button>
+            <button (click)="downloadAndroidApk()"
+              class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <i class="pi pi-android"></i> Download Android APK (v{{ apkInfo.version }})
             </button>
           </div>
 
         </div>
-
-      </div>
-    </section>
-
-    <!-- Why Choose StaffHub Section -->
-    <section id="why-choose"
-      class="py-20 md:py-28 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
-      <div class="container mx-auto px-6">
-
-        <!-- Section Header -->
-        <div class="max-w-3xl mx-auto text-center mb-16">
-          <span class="text-xs font-extrabold uppercase tracking-widest block mb-2" [ngClass]="textColor">Why Choose
-            Us</span>
-          <h2 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-            It’s an easy decision to start with StaffHub
-          </h2>
-          <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-3 leading-relaxed">
-            Join thousands of managers simplifying HR, attendance, payroll, and employee onboarding with our cloud
-            platform.
-          </p>
-        </div>
-
-        <!-- 5 Cards Showcase Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-
-          <!-- Benefit 1: Up and running in hours -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col gap-4 group">
-            <div
-              class="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 rounded-2xl flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
-              <i class="pi pi-bolt"></i>
-            </div>
-            <h3
-              class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-              Up and running in hours, not weeks
-            </h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
-              StaffHub is so easy to use that you can be up and running within hours of starting. Of course, we also
-              have comprehensive help guides, tutorials, and dedicated support when you need it.
-            </p>
-          </div>
-
-          <!-- Benefit 2: Support our customers LOVE! -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col gap-4 group">
-            <div
-              class="w-12 h-12 bg-rose-50 dark:bg-rose-950/40 text-rose-600 rounded-2xl flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
-              <i class="pi pi-heart-fill"></i>
-            </div>
-            <h3
-              class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-              Support our customers LOVE!
-            </h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
-              We constantly get rave reviews about our support. We really care about every user and will go the extra
-              mile to ensure your company gets the assistance you need.
-            </p>
-          </div>
-
-          <!-- Benefit 3: Cloud HR, accessible from anywhere -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col gap-4 group">
-            <div
-              class="w-12 h-12 bg-sky-50 dark:bg-sky-950/40 text-sky-600 rounded-2xl flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
-              <i class="pi pi-cloud"></i>
-            </div>
-            <h3
-              class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-              Cloud HR, accessible from anywhere
-            </h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
-              With everything online, your data is automatically backed up and securely accessible by authorized team
-              members — wherever they are located.
-            </p>
-          </div>
-
-          <!-- Benefit 4: Implement module by module -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col gap-4 group">
-            <div
-              class="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 rounded-2xl flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
-              <i class="pi pi-th-large"></i>
-            </div>
-            <h3
-              class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-              Implement module by module
-            </h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
-              It doesn’t have to be a big job to move to StaffHub. You have the flexibility to decide which parts to use
-              based on your needs. Start with employee records, attendance, or payroll.
-            </p>
-          </div>
-
-          <!-- Benefit 5: Completely safe and secure -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col gap-4 group md:col-span-2 lg:col-span-2">
-            <div
-              class="w-12 h-12 bg-amber-50 dark:bg-amber-950/40 text-amber-600 rounded-2xl flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
-              <i class="pi pi-shield"></i>
-            </div>
-            <h3
-              class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-              Completely safe and secure
-            </h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
-              We use enterprise-grade cloud hosting and encrypted storage. We take the safety and protection of your
-              employee data very seriously, maintaining strict privacy compliance and high availability.
-            </p>
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- Key Features Showcase -->
-    <section id="features"
-      class="py-20 md:py-28 bg-slate-50/50 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
-      <div class="container mx-auto px-6">
-
-        <div class="max-w-2xl mx-auto text-center mb-16 md:mb-20">
-          <span class="text-xs font-extrabold uppercase tracking-widest block mb-2" [ngClass]="textColor">Portal
-            Excellence</span>
-          <h2 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">Engineered for
-            Modern Organizations</h2>
-          <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-4 leading-relaxed">
-            StaffHub brings enterprise-grade security and geolocation tracking to eliminate buddy punching and simplify
-            daily operations.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-
-          <!-- Feature 1: ESS (Self-Service) -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4">
-            <div
-              class="w-10 h-10 bg-indigo-50 dark:bg-indigo-950/20 text-indigo-600 rounded-xl flex items-center justify-center text-lg">
-              <i class="pi pi-user"></i>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Employee Self Service (ESS)</h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-              Empower employees to swipe in/out, monitor active hours, submit leaves, check regularization status, and
-              download payslips independently.
-            </p>
-          </div>
-
-          <!-- Feature 2: HR Administration (HRAdmin) -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4">
-            <div
-              class="w-10 h-10 bg-rose-50 dark:bg-rose-950/20 text-rose-600 rounded-xl flex items-center justify-center text-lg">
-              <i class="pi pi-sliders-h"></i>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">HR Administration</h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-              Maintain dynamic employee records, publish company holiday calendars, view system activity logs, and
-              oversee portal configurations effortlessly.
-            </p>
-          </div>
-
-          <!-- Feature 3: Approval Workflows -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4">
-            <div
-              class="w-10 h-10 bg-blue-50 dark:bg-blue-950/20 text-blue-600 rounded-xl flex items-center justify-center text-lg">
-              <i class="pi pi-check-square"></i>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Approval Queue</h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-              Manage a real-time request workflow allowing administrators to review, approve, or reject employee leave
-              and swipe regularization applications.
-            </p>
-          </div>
-
-          <!-- Feature 4: Payroll Manager -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4">
-            <div
-              class="w-10 h-10 bg-amber-50 dark:bg-amber-950/20 text-amber-600 rounded-xl flex items-center justify-center text-lg">
-              <i class="pi pi-wallet"></i>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Payroll Automation</h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-              Calculate employee net payouts based on regularized shifts, customize allowances and deductions, and issue
-              detailed monthly salary slips.
-            </p>
-          </div>
-
-          <!-- Feature 5: GPS Location Validation -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4">
-            <div
-              class="w-10 h-10 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 rounded-xl flex items-center justify-center text-lg">
-              <i class="pi pi-map-marker"></i>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">GPS Geolocation</h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-              Require strict location coordinates when swiping in/out to prevent buddy-punching and verify staff
-              coordinates within authorized workspace zones.
-            </p>
-          </div>
-
-          <!-- Feature 6: Real-time Shift Timers -->
-          <div
-            class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4">
-            <div
-              class="w-10 h-10 bg-purple-50 dark:bg-purple-950/20 text-purple-600 rounded-xl flex items-center justify-center text-lg">
-              <i class="pi pi-clock"></i>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Shift Continuity</h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-              Automatic continuity trackers store shift intervals, enabling multiple swipe sessions to cumulate hours
-              accurately throughout the day.
-            </p>
-          </div>
-
-        </div>
-
       </div>
     </section>
 
     <!-- Contact Us Section -->
     <section id="contact"
-      class="py-20 md:py-28 bg-slate-50/50 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
+      class="py-20 md:py-28 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-850 relative overflow-hidden z-10">
       <div class="container mx-auto px-6">
-        <div class="max-w-2xl mx-auto text-center mb-16 md:mb-20">
+        <div class="max-w-2xl mx-auto text-center mb-14">
           <span class="text-xs font-extrabold uppercase tracking-widest block mb-2" [ngClass]="textColor">Get In
             Touch</span>
           <h2 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">Let's Connect</h2>
-          <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-4 leading-relaxed">
-            Have questions about StaffHub? Need a custom quote? Fill out the form or give us a call directly.
+          <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-3 leading-relaxed">
+            Have questions about StaffHub Web, Payroll setup, or deploying the Android Mobile App for your organization?
           </p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-12 max-w-5xl mx-auto">
-
-          <!-- Contact Info -->
           <div class="lg:col-span-2 flex flex-col gap-6">
             <div
-              class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 shadow-xl relative overflow-hidden group">
-              <!-- Decorative background -->
+              class="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 shadow-xl relative overflow-hidden group">
               <div
                 class="absolute -right-10 -top-10 w-40 h-40 rounded-full blur-3xl opacity-20 transition-all duration-500 group-hover:scale-150"
                 [ngClass]="bgClass"></div>
@@ -1202,8 +1160,7 @@
                     <i class="pi pi-phone"></i>
                   </div>
                   <div>
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Call Us (Emergency
-                      Only)</span>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Call Us (Support)</span>
                     <a href="tel:+919761431498"
                       class="text-sm font-bold text-slate-900 dark:text-white hover:text-emerald-500 transition-colors block mt-1">Click
                       to Call Support</a>
@@ -1213,10 +1170,9 @@
             </div>
           </div>
 
-          <!-- Contact Form -->
           <div class="lg:col-span-3">
             <div
-              class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 sm:p-10 shadow-xl">
+              class="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 sm:p-10 shadow-xl">
               <h3 class="text-2xl font-black text-slate-900 dark:text-white mb-6">Send us a Message</h3>
 
               <form class="flex flex-col gap-5" (submit)="submitContactForm($event)">
@@ -1224,13 +1180,13 @@
                   <div class="flex flex-col gap-2">
                     <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Full Name</label>
                     <input type="text" placeholder="John Doe"
-                      class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all text-slate-900 dark:text-white"
+                      class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all text-slate-900 dark:text-white"
                       required>
                   </div>
                   <div class="flex flex-col gap-2">
                     <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Phone Number</label>
                     <input type="tel" placeholder="+91 9876543210"
-                      class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all text-slate-900 dark:text-white"
+                      class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all text-slate-900 dark:text-white"
                       required>
                   </div>
                 </div>
@@ -1238,48 +1194,50 @@
                 <div class="flex flex-col gap-2">
                   <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Email Address</label>
                   <input type="email" placeholder="john@example.com"
-                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all text-slate-900 dark:text-white"
+                    class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all text-slate-900 dark:text-white"
                     required>
                 </div>
 
                 <div class="flex flex-col gap-2">
                   <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Your Message</label>
                   <textarea rows="4" placeholder="How can we help you?"
-                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all resize-none text-slate-900 dark:text-white"
+                    class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all resize-none text-slate-900 dark:text-white"
                     required></textarea>
                 </div>
 
                 <button type="submit"
-                  class="mt-2 w-full py-4 text-white font-extrabold text-sm rounded-xl shadow-lg transition-all duration-300 hover:scale-[1.02]"
+                  class="mt-2 w-full py-4 text-white font-extrabold text-sm rounded-xl shadow-lg transition-all duration-300 hover:scale-[1.01] cursor-pointer"
                   [ngClass]="bgClass">
                   Send Message <i class="pi pi-send ml-2"></i>
                 </button>
               </form>
             </div>
           </div>
-
         </div>
       </div>
     </section>
 
-    <!-- CTA section -->
+    <!-- Bottom CTA Section -->
     <section
       class="py-16 md:py-24 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white relative z-10">
       <div class="container mx-auto px-6 text-center flex flex-col items-center gap-6">
         <h2 class="text-3xl md:text-4xl font-extrabold max-w-xl leading-tight text-white">Ready to Modernize Your HR
-          Management System?</h2>
-        <p class="text-slate-300 text-sm sm:text-base max-w-lg leading-relaxed">
-          Join leading organizations using StaffHub to manage attendance, coordinate leaves, run payroll cycles, and
-          structure operations.
+          &amp; Payroll?</h2>
+        <p class="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
+          Launch your company portal on Web and equip your entire team with the StaffHub Android Mobile App in minutes.
         </p>
-        <div class="flex items-center gap-4 mt-2">
+        <div class="flex flex-wrap items-center justify-center gap-4 mt-2">
           <button (click)="registerCompany()"
-            class="px-6 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/20">
+            class="px-6 py-3.5 bg-indigo-500 hover:bg-indigo-600 text-white font-extrabold text-sm rounded-xl transition-all duration-200 shadow-lg cursor-pointer">
             Register Company Portal
           </button>
+          <button (click)="downloadAndroidApk()"
+            class="px-6 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/20 flex items-center gap-2 cursor-pointer">
+            <i class="pi pi-android text-base"></i> Download Android APK
+          </button>
           <button (click)="login()"
-            class="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white font-extrabold text-sm rounded-xl border border-white/10 transition-all duration-200">
-            Login as Employee
+            class="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white font-extrabold text-sm rounded-xl border border-white/10 transition-all duration-200 cursor-pointer">
+            Portal Login
           </button>
         </div>
       </div>
@@ -1289,8 +1247,6 @@
     <footer
       class="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 pt-16 pb-12 transition-colors z-10 relative">
       <div class="container mx-auto px-6">
-
-        <!-- 5-Column Navigation Grid -->
         <div
           class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-10 pb-12 border-b border-slate-100 dark:border-slate-800">
 
@@ -1304,166 +1260,159 @@
               </div>
               <div class="flex flex-col">
                 <span class="text-lg font-black tracking-wider text-slate-900 dark:text-white uppercase">StaffHub</span>
-                <span
-                  class="text-[9px] font-semibold text-slate-400 dark:text-slate-500 -mt-1 tracking-wider uppercase">HRMS
-                  & Payroll</span>
+                <span class="text-[9px] font-semibold text-slate-400 dark:text-slate-500 -mt-1 tracking-wider uppercase">HRMS, Payroll &amp; Mobile</span>
               </div>
             </div>
-
-            <!-- Social Media Icons -->
-            <div class="flex items-center gap-3 mt-1 text-slate-400 dark:text-slate-500">
-              <a href="#" class="hover:text-indigo-600 dark:hover:text-indigo-400 text-lg transition-colors"
-                title="LinkedIn"><i class="pi pi-linkedin"></i></a>
-              <a href="#" class="hover:text-indigo-600 dark:hover:text-indigo-400 text-lg transition-colors"
-                title="Facebook"><i class="pi pi-facebook"></i></a>
-              <a href="#" class="hover:text-indigo-600 dark:hover:text-indigo-400 text-lg transition-colors"
-                title="Instagram"><i class="pi pi-instagram"></i></a>
-              <a href="#" class="hover:text-indigo-600 dark:hover:text-indigo-400 text-lg transition-colors"
-                title="Twitter / X"><i class="pi pi-twitter"></i></a>
-              <a href="#" class="hover:text-indigo-600 dark:hover:text-indigo-400 text-lg transition-colors"
-                title="YouTube"><i class="pi pi-youtube"></i></a>
-            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Multi-tenant HRMS, Enterprise Payroll &amp; Android Mobile Attendance for modern growing teams.
+            </p>
           </div>
 
-          <!-- Column 2: Why StaffHub -->
+          <!-- Column 2: Quick Links -->
           <div class="flex flex-col gap-3 text-xs">
-            <h4 class="text-sm font-black text-slate-900 dark:text-white mb-1">Why StaffHub</h4>
-            <a (click)="scrollTo('why-choose')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">About
-              Us</a>
-            <a (click)="scrollTo('why-choose')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Meet
-              the Team</a>
-            <a (click)="scrollTo('features')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Live
-              Geofence Calculator</a>
-            <a (click)="scrollTo('why-choose')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Our
-              Customers</a>
-            <a (click)="scrollTo('why-choose')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Security
-              & Privacy</a>
-            <a (click)="scrollTo('why-choose')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">GDPR
-              Compliance</a>
-            <a (click)="scrollTo('contact')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Book
-              A Demo</a>
-            <a (click)="login()"
-              class="text-indigo-600 dark:text-indigo-400 font-extrabold hover:underline cursor-pointer mt-2">Login
-              Now</a>
-            <a (click)="registerCompany()"
-              class="text-indigo-600 dark:text-indigo-400 font-extrabold hover:underline cursor-pointer">Start a Free
-              Trial</a>
+            <h4 class="text-sm font-black text-slate-900 dark:text-white mb-1">Platform</h4>
+            <a (click)="scrollTo('home')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Home</a>
+            <a (click)="scrollTo('mobile-app')" class="text-emerald-600 dark:text-emerald-400 font-bold hover:underline cursor-pointer">Download Android APK</a>
+            <a (click)="scrollTo('platform-architecture')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Roles &amp; Security</a>
+            <a (click)="scrollTo('pricing')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Pricing</a>
+            <a (click)="login()" class="text-indigo-600 dark:text-indigo-400 font-extrabold hover:underline cursor-pointer mt-1">Portal Login</a>
+            <a (click)="registerCompany()" class="text-indigo-600 dark:text-indigo-400 font-extrabold hover:underline cursor-pointer">Register Company</a>
           </div>
 
-          <!-- Column 3: Features -->
+          <!-- Column 3: Core Modules -->
           <div class="flex flex-col gap-3 text-xs">
-            <h4 class="text-sm font-black text-slate-900 dark:text-white mb-1">Features</h4>
-            <a (click)="scrollTo('features')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">All
-              Features</a>
-            <a (click)="openModuleDetails('profile')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Employee
-              Records</a>
-            <a (click)="openModuleDetails('leave')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Vacation
-              & Leave</a>
-            <a (click)="openModuleDetails('onboarding')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Onboarding
-              Checklists</a>
-            <a (click)="openModuleDetails('probation')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Performance
-              Reviews & Goals</a>
-            <a (click)="openModuleDetails('probation')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Probation
-              Tracker</a>
-            <a (click)="openModuleDetails('expense')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Expense
-              Claims</a>
-            <a (click)="openModuleDetails('ticket')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Support
-              Ticket Helpdesk</a>
-            <a (click)="openModuleDetails('calendar')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Employee
-              Portal (ESS)</a>
-            <a (click)="openModuleDetails('payroll')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Payroll
-              Processing</a>
-            <a (click)="scrollTo('features')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Plus
-              a Lot More!</a>
+            <h4 class="text-sm font-black text-slate-900 dark:text-white mb-1">HR &amp; Attendance</h4>
+            <a (click)="openModuleDetails('pre-onboarding')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Pre-Onboarding &amp; Offers</a>
+            <a (click)="openModuleDetails('onboarding')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Employee Directory</a>
+            <a (click)="openModuleDetails('mobile-face')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">AI Face Attendance</a>
+            <a (click)="openModuleDetails('gps')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Live GPS Geofencing</a>
+            <a (click)="openModuleDetails('leave')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Leave &amp; Accruals</a>
+            <a (click)="openModuleDetails('regularization')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Regularization</a>
           </div>
 
-          <!-- Column 4: More Info -->
+          <!-- Column 4: Payroll & Operations -->
           <div class="flex flex-col gap-3 text-xs">
-            <h4 class="text-sm font-black text-slate-900 dark:text-white mb-1">More Info</h4>
-            <a (click)="scrollTo('pricing')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Flexible
-              Pricing</a>
-            <a (click)="scrollTo('features')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Integrations</a>
-            <a (click)="scrollTo('why-choose')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Terms
-              & Conditions</a>
-            <a (click)="scrollTo('why-choose')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Privacy
-              Policy</a>
-            <a (click)="scrollTo('mobile-app')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">StaffHub
-              Mobile App</a>
-            <a (click)="scrollTo('why-choose')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">System
-              Architecture</a>
+            <h4 class="text-sm font-black text-slate-900 dark:text-white mb-1">Payroll &amp; Ops</h4>
+            <a (click)="openModuleDetails('salary-prep')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Salary Preparation</a>
+            <a (click)="openModuleDetails('payroll')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Enterprise Payroll &amp; Payslips</a>
+            <a (click)="openModuleDetails('expense')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Expense Reimbursements</a>
+            <a (click)="openModuleDetails('probation')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Performance &amp; Probation</a>
+            <a (click)="openModuleDetails('ticket')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Helpdesk &amp; Tasks</a>
+            <a (click)="openModuleDetails('exit')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Offboarding &amp; Exit</a>
           </div>
 
           <!-- Column 5: Support -->
           <div class="flex flex-col gap-3 text-xs">
             <h4 class="text-sm font-black text-slate-900 dark:text-white mb-1">Support</h4>
-            <a (click)="scrollTo('contact')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Support
-              Options</a>
-            <a (click)="scrollTo('contact')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Help
-              Documentation</a>
-            <a href="https://wa.me/919761431498" target="_blank"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">WhatsApp
-              Support</a>
-            <a (click)="scrollTo('contact')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">API
-              Documentation</a>
-            <a (click)="scrollTo('contact')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Server
-              Status</a>
-            <a (click)="scrollTo('contact')"
-              class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition-colors cursor-pointer">Contact
-              Us</a>
+            <a (click)="openApkInstallGuide()" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">APK Installation Guide</a>
+            <a href="https://wa.me/919761431498" target="_blank" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">WhatsApp Support</a>
+            <a href="mailto:thedevconnects@gmail.com" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Email Support</a>
+            <a (click)="scrollTo('contact')" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600 cursor-pointer">Book a Demo</a>
           </div>
-
         </div>
 
-        <!-- Bottom Copyright Bar -->
         <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center">
           <p class="text-xs text-slate-400 dark:text-slate-500 font-medium">
             &copy; 2026 StaffHub Software Pvt Ltd. Made with ❤️ in India for the world.
           </p>
           <p class="text-[11px] text-slate-400 dark:text-slate-500">
-            By using our website you consent to our privacy policy and security terms.
+            StaffHub Web Portal &amp; Android Mobile App v{{ apkInfo.version }}
           </p>
         </div>
-
       </div>
     </footer>
+
+    <!-- Android APK Download & Installation Guide Modal -->
+    <p-dialog [(visible)]="isApkGuideVisible" [modal]="true" [dismissableMask]="true" [draggable]="false"
+      header="StaffHub Android App — APK Download & Install Guide"
+      [style]="{ width: '92vw', maxWidth: '540px' }" styleClass="rounded-3xl overflow-hidden shadow-2xl">
+      <div class="space-y-4 pt-2 text-slate-700 dark:text-slate-300">
+        <!-- Download Status Banner -->
+        <div *ngIf="apkDownloadStarted && apkInfo.available"
+          class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center gap-3 text-xs text-emerald-800 dark:text-emerald-200">
+          <i class="pi pi-check-circle text-lg text-emerald-600 shrink-0"></i>
+          <div>
+            <p class="font-bold">Download started: {{ apkInfo.fileName }}</p>
+            <p class="text-[11px] opacity-85">Check your browser's Downloads bar. If it didn't start automatically, click the download button below.</p>
+          </div>
+        </div>
+
+        <div *ngIf="!apkInfo.available"
+          class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+          <p class="font-bold">APK Build Not Currently Hosted on Server</p>
+          <p class="text-[11px] mt-1">Contact StaffHub support on WhatsApp or ask your administrator to configure the APK download link.</p>
+        </div>
+
+        <!-- App Meta Summary -->
+        <div class="grid grid-cols-3 gap-2.5 text-center text-xs bg-slate-50 dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div>
+            <span class="text-[10px] text-slate-400 uppercase font-bold block">Version</span>
+            <strong class="text-slate-800 dark:text-white">v{{ apkInfo.version }}</strong>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 uppercase font-bold block">File Size</span>
+            <strong class="text-slate-800 dark:text-white">{{ apkInfo.sizeMB ? (apkInfo.sizeMB + ' MB') : 'APK' }}</strong>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 uppercase font-bold block">Requires</span>
+            <strong class="text-slate-800 dark:text-white">{{ apkInfo.minAndroid }}</strong>
+          </div>
+        </div>
+
+        <!-- 4 Installation Steps -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Quick 4-Step Android Installation</h4>
+          <ol class="space-y-2 text-xs">
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span>Download <strong>{{ apkInfo.fileName }}</strong> directly onto your Android phone.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span>Tap the downloaded APK file from your Notifications or <strong>Files &rarr; Downloads</strong> folder.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span>If prompted by Android, enable <strong>"Allow from this source"</strong> (Install unknown apps) for Chrome/Files, then tap <strong>Install</strong>.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">4</span>
+              <span>Open <strong>StaffHub</strong>, sign in with your company email/username &amp; password, and grant Location &amp; Camera permissions for AI Face &amp; GPS Attendance.</span>
+            </li>
+          </ol>
+        </div>
+
+        <!-- What's Included -->
+        <div class="bg-slate-50 dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+          <p class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-2">Included in v{{ apkInfo.version }}</p>
+          <ul class="space-y-1 text-xs text-slate-600 dark:text-slate-400">
+            <li *ngFor="let note of apkInfo.releaseNotes" class="flex items-start gap-2">
+              <i class="pi pi-check text-emerald-500 text-[10px] mt-1 shrink-0"></i>
+              <span>{{ note }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" (click)="isApkGuideVisible = false"
+            class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+            Close
+          </button>
+          <a *ngIf="apkInfo.available" [href]="apkDownloadHref" [attr.download]="apkInfo.fileName"
+            class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl shadow-md transition-all">
+            <i class="pi pi-download"></i>
+            {{ apkDownloadStarted ? 'Download APK Again' : 'Download Android APK' }}
+          </a>
+        </div>
+      </div>
+    </p-dialog>
 
     <!-- Floating WhatsApp Button -->
     <a href="https://wa.me/919761431498" target="_blank" rel="noopener noreferrer"
       class="fixed bottom-6 right-6 z-[100] w-14 h-14 bg-emerald-500 hover:bg-emerald-600 text-white rounded-full flex items-center justify-center shadow-2xl shadow-emerald-500/40 hover:-translate-y-1 transition-all duration-300 group"
       title="Chat with us on WhatsApp">
-      <!-- Pulse ring -->
       <div class="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-75"></div>
       <i class="pi pi-whatsapp text-3xl relative z-10"></i>
-
-      <!-- Tooltip -->
       <div
         class="absolute right-full mr-4 top-1/2 -translate-y-1/2 bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg shadow-black/10 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap pointer-events-none border border-slate-100 dark:border-slate-700">
         Chat with us!

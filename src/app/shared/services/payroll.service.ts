@@ -12,6 +12,8 @@ import {
   PayrollRun,
   PayrollSettings,
   SalaryBreakupPreview,
+  SalaryPreparationEmployeeDetail,
+  SalaryPreparationOverview,
   SalaryStructure,
   StatutoryPolicy,
 } from '../models/payroll.model';
@@ -116,8 +118,49 @@ export class PayrollService {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/employee-salaries/${employeeId}/assign`, payload);
   }
 
+  updateEmployeeSalary(employeeId: number, payload: any): Observable<ApiResponse<any>> {
+    return this.http.put<ApiResponse<any>>(`${this.apiUrl}/employee-salaries/${employeeId}`, payload);
+  }
+
+  getEmployeeSalaryHistory(employeeId: number): Observable<ApiResponse<any[]>> {
+    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/employee-salaries/${employeeId}/history`);
+  }
+
   holdOrReleaseEmployeeSalary(employeeId: number, action: 'HOLD' | 'RELEASE', reason?: string): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/employee-salaries/${employeeId}/hold-release`, { action, reason });
+  }
+
+  // Unified Enterprise Employee Salary Preparation
+  getSalaryPreparation(
+    month: number,
+    year: number,
+    filters?: {
+      search?: string;
+      department?: string;
+      designation?: string;
+      employmentStatus?: string;
+      salaryStatus?: string;
+      includeInactive?: boolean;
+    }
+  ): Observable<ApiResponse<SalaryPreparationOverview>> {
+    let params = new HttpParams();
+    if (filters?.search) params = params.set('search', filters.search);
+    if (filters?.department && filters.department !== 'ALL') params = params.set('department', filters.department);
+    if (filters?.designation && filters.designation !== 'ALL') params = params.set('designation', filters.designation);
+    if (filters?.employmentStatus && filters.employmentStatus !== 'ALL') params = params.set('employmentStatus', filters.employmentStatus);
+    if (filters?.salaryStatus && filters.salaryStatus !== 'ALL') params = params.set('salaryStatus', filters.salaryStatus);
+    if (filters?.includeInactive) params = params.set('includeInactive', 'true');
+    return this.http.get<ApiResponse<SalaryPreparationOverview>>(`${this.apiUrl}/salary-preparation/${month}/${year}`, { params });
+  }
+
+  getSalaryPreparationEmployeeDetail(
+    employeeId: number,
+    month: number,
+    year: number
+  ): Observable<ApiResponse<SalaryPreparationEmployeeDetail>> {
+    return this.http.get<ApiResponse<SalaryPreparationEmployeeDetail>>(
+      `${this.apiUrl}/salary-preparation/employee/${employeeId}/${month}/${year}`
+    );
   }
 
   // Adjustments & Arrears

@@ -314,3 +314,136 @@ export interface PayrollReportResponse {
   rows: Record<string, any>[];
   rowCount: number;
 }
+
+export interface SalaryPreparationSummary {
+  totalEmployees: number;
+  salaryConfigured: number;
+  salaryNotConfigured: number;
+  salaryPendingSetup: number;
+  totalMonthlySalary: number;
+  totalPayableAmount: number;
+  totalPaidAmount: number;
+  totalPendingAmount: number;
+}
+
+export interface SalaryPreparationEmployeeRow {
+  employee_id: number;
+  employee_table_id?: number | null;
+  employee_code: string;
+  full_name: string;
+  email?: string;
+  department: string;
+  designation: string;
+  reporting_manager_id?: number | null;
+  reporting_manager_name?: string | null;
+  joining_date?: string | null;
+  exit_date?: string | null;
+  employment_status: string;
+  onboarding_status: string;
+  onboarding_verification_status?: string | null;
+  onboarding_offered_ctc: number;
+  source_type?: string;
+  assignment_id: number | null;
+  structure_id: number | null;
+  structure_name: string | null;
+  effective_from: string | null;
+  salary_status: 'ACTIVE' | 'ON_HOLD' | 'SUPERSEDED' | 'PENDING' | 'UNASSIGNED';
+  salary_config_status: 'CONFIGURED' | 'PENDING_SETUP' | 'NOT_CONFIGURED' | 'ON_HOLD';
+  is_on_hold: boolean;
+  hold_reason: string | null;
+  tax_regime: 'NEW' | 'OLD' | 'NONE';
+  pf_opted: boolean;
+  esi_applicable: boolean;
+  pt_applicable: boolean;
+  bank: {
+    bankDetailsComplete: boolean;
+    bankName: string | null;
+    accountHolderName: string | null;
+    maskedAccountNumber: string | null;
+    ifscCode: string | null;
+    maskedPan: string | null;
+  };
+  monthly_ctc: number;
+  annual_ctc: number;
+  basic_salary: number;
+  hra_amount: number;
+  conveyance_amount: number;
+  special_allowance: number;
+  bonus_amount: number;
+  variable_pay: number;
+  other_allowances: number;
+  monthly_gross: number;
+  total_earnings: number;
+  total_deductions: number;
+  employer_contributions: number;
+  monthly_net_salary: number;
+  total_days: number;
+  divisor_days: number;
+  eligible_days: number;
+  paid_days: number;
+  lop_days: number;
+  per_day_salary: number;
+  lop_deduction: number;
+  proration_deduction: number;
+  proration_applied: boolean;
+  proration_reason: string | null;
+  payable_salary: number;
+  paid_amount: number;
+  pending_amount: number;
+  payroll_status: string;
+  payroll_run_id: number | null;
+  payroll_run_employee_id: number | null;
+  payslip_id: number | null;
+  payslip_number: string | null;
+  attendance: Record<string, any>;
+  earnings: any[];
+  deductions: any[];
+  contributions: any[];
+}
+
+export interface SalaryPreparationOverview {
+  period: { month: number; year: number; label: string };
+  currency: { code: string; symbol: string; countryCode: string; stateCode: string | null };
+  settings: PayrollSettings;
+  activeRun: {
+    id: number;
+    run_code: string;
+    status: string;
+    is_locked: boolean;
+    total_gross: number;
+    total_deductions: number;
+    total_employer_contributions: number;
+    total_net_pay: number;
+    submitted_at?: string;
+    approved_at?: string;
+    rejected_at?: string;
+    rejection_reason?: string;
+    paid_at?: string;
+    payment_date?: string;
+    payment_mode?: string;
+    payment_reference?: string;
+    approvals?: any[];
+  } | null;
+  summary: SalaryPreparationSummary;
+  filteredSummary: SalaryPreparationSummary;
+  filterOptions: {
+    departments: string[];
+    designations: string[];
+    employmentStatuses: string[];
+  };
+  structures: Array<{ id: number; structure_code: string; name: string; country_code: string; is_default: number | boolean }>;
+  employees: SalaryPreparationEmployeeRow[];
+}
+
+export interface SalaryPreparationEmployeeDetail {
+  period: { month: number; year: number; label: string };
+  currency: { code: string; symbol: string; countryCode: string; stateCode: string | null };
+  activeRun: any;
+  employee: SalaryPreparationEmployeeRow;
+  profile: EmployeeSalaryRow;
+  salaryHistory: any[];
+  adjustments: PayrollAdjustment[];
+  payslips: EmployeePayslip[];
+  attendanceDetails: any[];
+  attendanceSummary: Record<string, any>;
+}

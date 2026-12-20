@@ -207,6 +207,7 @@ export class AppShell implements OnInit {
         isOpen: false,
         children: [
           { label: 'Dashboard', icon: 'pi-chart-bar', route: '/payroll/payroll-dashboard', isOpen: false },
+          { label: 'Employee Salary Preparation', icon: 'pi-user-edit', route: '/payroll/employee-salary-preparation', isOpen: false },
           { label: 'Payroll Settings', icon: 'pi-cog', route: '/payroll/payroll-settings', isOpen: false },
           { label: 'Salary Components', icon: 'pi-sliders-h', route: '/payroll/salary-components', isOpen: false },
           { label: 'Salary Structures', icon: 'pi-sitemap', route: '/payroll/salary-structures', isOpen: false },
@@ -241,6 +242,7 @@ export class AppShell implements OnInit {
           isOpen: true,
           children: [
             { label: 'Dashboard', icon: 'pi-chart-bar', route: '/payroll/payroll-dashboard', isOpen: false },
+            { label: 'Employee Salary Preparation', icon: 'pi-user-edit', route: '/payroll/employee-salary-preparation', isOpen: false },
             { label: 'Payroll Settings', icon: 'pi-cog', route: '/payroll/payroll-settings', isOpen: false },
             { label: 'Salary Components', icon: 'pi-sliders-h', route: '/payroll/salary-components', isOpen: false },
             { label: 'Salary Structures', icon: 'pi-sitemap', route: '/payroll/salary-structures', isOpen: false },

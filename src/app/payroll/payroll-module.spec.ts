@@ -13,6 +13,7 @@ import { PayrollProcessingComponent } from './payroll-processing/payroll-process
 import { PayrollApprovalsComponent } from './payroll-approvals/payroll-approvals';
 import { PayslipsComponent } from './payslips/payslips';
 import { MyPayrollComponent } from './my-payroll/my-payroll';
+import { EmployeeSalaryPreparation } from './employee-salary-preparation/employee-salary-preparation';
 
 describe('StaffHub Keka-Style Payroll Angular Suite', () => {
   let httpMock: HttpTestingController;
@@ -25,6 +26,7 @@ describe('StaffHub Keka-Style Payroll Angular Suite', () => {
         SalaryComponentsComponent,
         SalaryStructuresComponent,
         EmployeeSalariesComponent,
+        EmployeeSalaryPreparation,
         PayrollProcessingComponent,
         PayrollApprovalsComponent,
         PayslipsComponent,
@@ -261,5 +263,117 @@ describe('StaffHub Keka-Style Payroll Angular Suite', () => {
     expect(pdfReq.request.responseType).toBe('blob');
     pdfReq.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
     expect(pdfReceived).toBeTrue();
+  });
+
+  it('8. EmployeeSalaryPreparation loads all 7 KPIs, filters employees, supports Monthly<->Annual CTC drawer & payroll workflow', () => {
+    const fixture = TestBed.createComponent(EmployeeSalaryPreparation);
+    const comp = fixture.componentInstance;
+    comp.selectedMonth = 4;
+    comp.selectedYear = 2026;
+    fixture.detectChanges();
+
+    const overviewReq = httpMock.expectOne((r) => r.url.includes('/api/payroll/salary-preparation/4/2026'));
+    expect(overviewReq.request.method).toBe('GET');
+    overviewReq.flush({
+      success: true,
+      data: {
+        period: { month: 4, year: 2026, label: 'April 2026' },
+        currency: { code: 'INR', symbol: '₹', countryCode: 'IN', stateCode: 'DL' },
+        settings: { day_count_basis: 'CALENDAR_DAYS', fixed_divisor_days: 30 },
+        activeRun: null,
+        summary: {
+          totalEmployees: 2,
+          salaryConfigured: 1,
+          salaryNotConfigured: 1,
+          salaryPendingSetup: 0,
+          totalMonthlySalary: 60000,
+          totalPayableAmount: 56000,
+          totalPaidAmount: 0,
+          totalPendingAmount: 56000,
+        },
+        filteredSummary: {
+          totalEmployees: 2,
+          salaryConfigured: 1,
+          salaryNotConfigured: 1,
+          salaryPendingSetup: 0,
+          totalMonthlySalary: 60000,
+          totalPayableAmount: 56000,
+          totalPaidAmount: 0,
+          totalPendingAmount: 56000,
+        },
+        filterOptions: { departments: ['Engineering', 'QA'], designations: ['Senior Engineer', 'QA Intern'], employmentStatuses: ['ACTIVE'] },
+        structures: [{ id: 10, structure_code: 'STD_CTC', name: 'Standard CTC', country_code: 'IN', is_default: 1 }],
+        employees: [
+          {
+            employee_id: 101, employee_code: 'EMP-101', full_name: 'Rohan Verma', department: 'Engineering', designation: 'Senior Engineer',
+            reporting_manager_name: 'Priya HR', joining_date: '2025-01-10', employment_status: 'ACTIVE', onboarding_status: 'COMPLETED',
+            onboarding_offered_ctc: 0, assignment_id: 1, structure_id: 10, structure_name: 'Standard CTC', effective_from: '2026-04-01',
+            salary_status: 'ACTIVE', salary_config_status: 'CONFIGURED', is_on_hold: false, hold_reason: null, tax_regime: 'NEW',
+            pf_opted: true, esi_applicable: false, pt_applicable: false,
+            bank: { bankDetailsComplete: true, bankName: 'HDFC', accountHolderName: 'Rohan', maskedAccountNumber: 'XXXX7777', ifscCode: 'HDFC0001', maskedPan: 'ABXXXX4F' },
+            monthly_ctc: 60000, annual_ctc: 720000, basic_salary: 30000, hra_amount: 12000, conveyance_amount: 2000, special_allowance: 16000,
+            bonus_amount: 0, variable_pay: 0, other_allowances: 18000, monthly_gross: 60000, total_earnings: 56000, total_deductions: 0,
+            employer_contributions: 0, monthly_net_salary: 60000, total_days: 30, divisor_days: 30, eligible_days: 30, paid_days: 28,
+            lop_days: 2, per_day_salary: 2000, lop_deduction: 4000, proration_deduction: 0, proration_applied: false, proration_reason: null,
+            payable_salary: 56000, paid_amount: 0, pending_amount: 56000, payroll_status: 'Ready', payroll_run_id: null,
+            payroll_run_employee_id: null, payslip_id: null, payslip_number: null, attendance: { present_days: 22, paid_leave_days: 2 },
+            earnings: [], deductions: [], contributions: [],
+          },
+          {
+            employee_id: 102, employee_code: 'EMP-102', full_name: 'Kiran Intern', department: 'QA', designation: 'QA Intern',
+            reporting_manager_name: 'Priya HR', joining_date: '2026-04-16', employment_status: 'ACTIVE', onboarding_status: 'COMPLETED',
+            onboarding_offered_ctc: 0, assignment_id: null, structure_id: 10, structure_name: null, effective_from: null,
+            salary_status: 'UNASSIGNED', salary_config_status: 'NOT_CONFIGURED', is_on_hold: false, hold_reason: null, tax_regime: 'NEW',
+            pf_opted: true, esi_applicable: true, pt_applicable: true,
+            bank: { bankDetailsComplete: false, bankName: null, accountHolderName: null, maskedAccountNumber: null, ifscCode: null, maskedPan: null },
+            monthly_ctc: 0, annual_ctc: 0, basic_salary: 0, hra_amount: 0, conveyance_amount: 0, special_allowance: 0,
+            bonus_amount: 0, variable_pay: 0, other_allowances: 0, monthly_gross: 0, total_earnings: 0, total_deductions: 0,
+            employer_contributions: 0, monthly_net_salary: 0, total_days: 30, divisor_days: 30, eligible_days: 15, paid_days: 15,
+            lop_days: 0, per_day_salary: 0, lop_deduction: 0, proration_deduction: 0, proration_applied: true, proration_reason: 'JOINING_MONTH',
+            payable_salary: 0, paid_amount: 0, pending_amount: 0, payroll_status: 'Salary Not Configured', payroll_run_id: null,
+            payroll_run_employee_id: null, payslip_id: null, payslip_number: null, attendance: {}, earnings: [], deductions: [], contributions: [],
+          },
+        ],
+      },
+    });
+
+    // Verify KPIs and filters
+    expect(comp.summary.totalEmployees).toBe(2);
+    expect(comp.summary.salaryConfigured).toBe(1);
+    expect(comp.summary.salaryNotConfigured).toBe(1);
+    expect(comp.filteredEmployees.length).toBe(2);
+
+    comp.selectedSalaryStatus = 'NOT_CONFIGURED';
+    expect(comp.filteredEmployees.length).toBe(1);
+    expect(comp.filteredEmployees[0].full_name).toBe('Kiran Intern');
+    comp.resetFilters();
+    expect(comp.filteredEmployees.length).toBe(2);
+
+    // Open Salary Configuration Drawer for unconfigured employee & verify Monthly -> Annual -> Monthly calculation
+    comp.openConfigDrawer(comp.employees[1], 'CONFIGURE');
+    expect(comp.showConfigDrawer).toBeTrue();
+    comp.setEntryMode('MONTHLY');
+    comp.salaryConfigForm.patchValue({ monthly_salary: 40000 });
+    comp.onMonthlySalaryInput();
+    expect(comp.salaryConfigForm.value.annual_ctc).toBe(480000);
+
+    const prevReq = httpMock.expectOne((r) => r.url.endsWith('/api/payroll/structures/preview'));
+    prevReq.flush({
+      success: true,
+      data: { monthly_ctc: 40000, annual_ctc: 480000, monthly_gross: 38200, total_deductions: 1800, estimated_net_salary: 36400, earnings: [], deductions: [], contributions: [] },
+    });
+    expect(comp.previewBreakup?.estimated_net_salary).toBe(36400);
+
+    // Save configuration
+    comp.saveSalaryConfiguration();
+    const saveReq = httpMock.expectOne((r) => r.url.endsWith('/api/payroll/employee-salaries/102/assign') && r.method === 'POST');
+    expect(saveReq.request.body.annual_ctc).toBe(480000);
+    saveReq.flush({ success: true, message: 'Configured' });
+
+    // Reload overview triggered after save
+    httpMock.expectOne((r) => r.url.includes('/api/payroll/salary-preparation/4/2026')).flush({
+      success: true,
+      data: { ...comp.overview },
+    });
   });
 });

@@ -1,11 +1,29 @@
 import { Component, inject, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
 import { DialogModule } from 'primeng/dialog';
 import { Router } from '@angular/router';
 
 import { ThemeService, AccentColor, ThemeMode } from '../shared/services/theme.service';
+import { environment } from '../../environments/environment';
+
+export interface AndroidApkInfo {
+  available: boolean;
+  source?: string;
+  platform: string;
+  version: string;
+  fileName: string;
+  packageName: string;
+  minAndroid: string;
+  sizeBytes: number | null;
+  sizeMB: number | null;
+  updatedAt: string | null;
+  downloadUrl: string | null;
+  directUrl?: string | null;
+  releaseNotes: string[];
+}
 
 @Component({
   selector: 'app-landing',
@@ -15,13 +33,14 @@ import { ThemeService, AccentColor, ThemeMode } from '../shared/services/theme.s
     CommonModule,
     ButtonModule,
     RippleModule,
-    DialogModule
+    DialogModule,
   ],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
 export class Landing implements OnInit, OnDestroy {
   private router = inject(Router);
+  private http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
   public themeService = inject(ThemeService);
 
@@ -29,6 +48,42 @@ export class Landing implements OnInit, OnDestroy {
   isColorMenuOpen = false;
   isThemeMenuOpen = false;
   isRolesMenuOpen = false;
+
+  // Android APK Download State
+  isApkGuideVisible = false;
+  apkDownloadStarted = false;
+  apkLoading = false;
+  apkInfo: AndroidApkInfo = {
+    available: true,
+    platform: 'Android',
+    version: '1.0.0',
+    fileName: 'StaffHub-v1.0.0.apk',
+    packageName: 'com.staffhubmobile',
+    minAndroid: 'Android 8.0+',
+    sizeBytes: null,
+    sizeMB: 107.3,
+    updatedAt: null,
+    downloadUrl: '/api/app-download/android',
+    releaseNotes: [
+      'Unified login with instant Role Switcher (ESS, Reporting Manager & HR Admin)',
+      'AI Face Attendance with live camera photo capture & full GPS street address',
+      'Geofenced Swipe In/Out with custom office/remote radius verification',
+      'Leave, Short Leave, Regularization, Holidays & My Team Attendance',
+      'Profile photo upload directly from phone gallery & persistent Remember Me',
+      'Multi-tenant ready — all StaffHub companies use this single secure APK',
+    ],
+  };
+
+  get apkDownloadHref(): string {
+    if (this.apkInfo.directUrl) {
+      return this.apkInfo.directUrl;
+    }
+    const rel = this.apkInfo.downloadUrl || '/api/app-download/android';
+    if (rel.startsWith('http://') || rel.startsWith('https://')) {
+      return rel;
+    }
+    return `${environment.apiBaseUrl}${rel}`;
+  }
 
   get selectedColor(): string {
     return this.themeService.accentColor();
@@ -63,7 +118,6 @@ export class Landing implements OnInit, OnDestroy {
     if (this.isColorMenuOpen) this.isThemeMenuOpen = false;
   }
 
-
   isModuleDialogVisible = false;
   selectedModule: any = null;
 
@@ -73,6 +127,7 @@ export class Landing implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.updateShiftProgress();
+    this.loadApkInfo();
     this.timer = setInterval(() => {
       this.updateShiftProgress();
       this.cdr.detectChanges();
@@ -85,12 +140,60 @@ export class Landing implements OnInit, OnDestroy {
     }
   }
 
+  loadApkInfo(): void {
+    this.apkLoading = true;
+    this.http.get<{ success: boolean; data: AndroidApkInfo }>(`${environment.apiBaseUrl}/api/app-download/info`).subscribe({
+      next: (res) => {
+        this.apkLoading = false;
+        if (res?.success && res.data) {
+          this.apkInfo = {
+            ...this.apkInfo,
+            ...res.data,
+            releaseNotes: res.data.releaseNotes?.length ? res.data.releaseNotes : this.apkInfo.releaseNotes,
+          };
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.apkLoading = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  downloadAndroidApk(openGuide = true): void {
+    if (!this.apkInfo.available) {
+      this.isApkGuideVisible = true;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.apkDownloadStarted = true;
+    const link = document.createElement('a');
+    link.href = this.apkDownloadHref;
+    link.setAttribute('download', this.apkInfo.fileName || 'StaffHub-v1.0.0.apk');
+    link.setAttribute('rel', 'noopener noreferrer');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    if (openGuide) {
+      this.isApkGuideVisible = true;
+    }
+    this.cdr.markForCheck();
+  }
+
+  openApkInstallGuide(): void {
+    this.isApkGuideVisible = true;
+    this.cdr.markForCheck();
+  }
+
   updateShiftProgress() {
     const now = new Date();
     const start = new Date();
-    start.setHours(10, 0, 0, 0); // 10:00 AM
+    start.setHours(10, 0, 0, 0);
     const end = new Date();
-    end.setHours(19, 0, 0, 0); // 07:00 PM
+    end.setHours(19, 0, 0, 0);
 
     let progress = 0;
     if (now < start) {
@@ -114,42 +217,48 @@ export class Landing implements OnInit, OnDestroy {
     this.shiftProgress = progress;
   }
 
-  moduleDetails: any = {
-    'onboarding': {
-      title: 'Onboarding & Checklists',
-      icon: 'pi pi-user-plus',
+  moduleDetails: Record<string, any> = {
+    'pre-onboarding': {
+      title: 'Pre-Onboarding & Digital Offer Letters',
+      icon: 'pi pi-send',
       lordIcon: 'https://cdn.lordicon.com/ljvjsnvh.json',
+      bgClass: 'bg-sky-50 dark:bg-sky-950/20',
+      textClass: 'text-sky-600',
+      description: 'Send a secure tokenized candidate portal link for 8 mandatory documents, verify uploads, issue CTC offer letters with digital e-signature, and convert accepted candidates into employees in one click.',
+      features: [
+        'Tokenized public candidate upload portal (Aadhaar, PAN, degrees, bank & payslips)',
+        'Digital Offer Letter builder with Annual CTC breakup & e-signature acceptance',
+        'One-click Convert to Employee with zero duplicate records',
+        'Automatic Pending Salary Setup sync into Employee Salary Preparation',
+      ],
+    },
+    'onboarding': {
+      title: 'Employee Onboarding & Directory',
+      icon: 'pi pi-user-plus',
+      lordIcon: 'https://cdn.lordicon.com/bhfjfgqz.json',
       bgClass: 'bg-indigo-50 dark:bg-indigo-950/20',
       textClass: 'text-indigo-600',
-      description: 'Set up checklists for onboarding, training, or offboarding — all within StaffHub without paperwork overload.',
-      features: ['One place for materials & documents to sign', 'Bank passbook & qualification marksheet uploads', 'Assign tasks to IT, HR, and Managers', 'Eliminates paper paperwork overload']
+      description: 'Centralized employee profiles, reporting hierarchy, bank & PAN verification, document vault, and instant onboarding-to-payroll synchronization.',
+      features: [
+        'Complete employee directory with reporting manager & department mapping',
+        'Bank details, IFSC, PAN & Aadhaar verification with masked payroll privacy',
+        'Automatic pro-rata leave credit & salary readiness status on joining',
+        'Works seamlessly across Web Portal and StaffHub Android Mobile App',
+      ],
     },
-    'leave': {
-      title: 'Leave Management & Accruals',
-      icon: 'pi pi-check-square',
-      lordIcon: 'https://cdn.lordicon.com/egiwmiit.json',
-      bgClass: 'bg-rose-50 dark:bg-rose-950/20',
-      textClass: 'text-rose-600',
-      description: 'A leave management process that makes it easy for everyone. Employees access balances and apply through the portal.',
-      features: ['Simple & flexible multi-level approvals', 'Upfront or incremental leave accruals (1.0 EL / 0.5 CL)', 'Check leave calendar by location & department', 'Real-time leave balance tracking']
-    },
-    'regularization': {
-      title: 'Attendance Regularization',
-      icon: 'pi pi-clock',
-      lordIcon: 'https://cdn.lordicon.com/qznlhdss.json',
-      bgClass: 'bg-amber-50 dark:bg-amber-950/20',
-      textClass: 'text-amber-600',
-      description: 'Manage missing swipes or late marks. Verify GPS location coordinates and approve regularization requests.',
-      features: ['GPS location & IP verification', 'Late coming & early departure flagging', 'Manager approval workflows', 'Full audit trail logging']
-    },
-    'calendar': {
-      title: 'Monthly Attendance Calendar',
-      icon: 'pi pi-calendar',
-      lordIcon: 'https://cdn.lordicon.com/bgebyztw.json',
-      bgClass: 'bg-emerald-50 dark:bg-emerald-950/20',
-      textClass: 'text-emerald-600',
-      description: 'Employees can view their full month\'s attendance, including daily check-in times and present/absent statuses.',
-      features: ['Visual attendance color coding', 'Holiday markings & weekly offs', 'Shift schedule tracking', 'Total worked hours calculation']
+    'mobile-face': {
+      title: 'AI Face Attendance & Android Mobile App',
+      icon: 'pi pi-camera',
+      lordIcon: 'https://cdn.lordicon.com/zzcjjxew.json',
+      bgClass: 'bg-violet-50 dark:bg-violet-950/20',
+      textClass: 'text-violet-600',
+      description: 'Native Expo React Native Android APK with live camera Face Clock-In/Out, full reverse-geocoded street address capture, gallery profile photos, and unified ESS + HR Admin role switching.',
+      features: [
+        'Live front-camera photo capture on swipe-in/out with filterable photo archive',
+        'Captures exact GPS coordinates & full human-readable street address',
+        'Unified Role Switcher dropdown (ESS, Manager & HR Admin in one app)',
+        'Single multi-tenant APK — every registered company logs in securely',
+      ],
     },
     'gps': {
       title: 'Live GPS Swipe & Geofencing',
@@ -157,8 +266,120 @@ export class Landing implements OnInit, OnDestroy {
       lordIcon: 'https://cdn.lordicon.com/zzcjjxew.json',
       bgClass: 'bg-blue-50 dark:bg-blue-950/20',
       textClass: 'text-blue-600',
-      description: 'Mark attendance securely with real-time GPS location tracking, office geofencing, and auto 4:00 AM swipe-out protection.',
-      features: ['Geofencing radius validation', 'Accurate lat/long capturing', 'Device ID & IP address tracking', 'Auto 4:00 AM swipe-out protection']
+      description: 'Prevent buddy-punching with configurable office geofence radius validation, custom remote/field location permissions per employee, and auto 4:00 AM swipe-out protection.',
+      features: [
+        'Configurable office latitude/longitude & geofence radius',
+        'Per-employee custom GPS work-location override for field/remote staff',
+        'Device binding & HR admin device reset controls',
+        'Automatic 4:00 AM swipe-out cron & real-time HR attendance pulse',
+      ],
+    },
+    'regularization': {
+      title: 'Attendance Regularization & Monthly Calendar',
+      icon: 'pi pi-clock',
+      lordIcon: 'https://cdn.lordicon.com/qznlhdss.json',
+      bgClass: 'bg-amber-50 dark:bg-amber-950/20',
+      textClass: 'text-amber-600',
+      description: 'Reconcile missed swipes, late arrivals, and monthly attendance calendars with Reporting Manager and HR approvals synced directly into payroll paid days.',
+      features: [
+        'Color-coded Monthly Attendance Calendar with holidays & weekly offs',
+        'Missing swipe & late-mark regularization requests with audit remarks',
+        'Direct Reporting Manager & HR approval queues',
+        'Automatic sync of approved paid days & LOP into monthly payroll',
+      ],
+    },
+    'leave': {
+      title: 'Leave Accruals, Short Leaves & Team Calendar',
+      icon: 'pi pi-check-square',
+      lordIcon: 'https://cdn.lordicon.com/egiwmiit.json',
+      bgClass: 'bg-rose-50 dark:bg-rose-950/20',
+      textClass: 'text-rose-600',
+      description: 'Automated monthly leave credits (1.0 EL & 0.5 CL), half-day/full-day leave applications, short-leave requests, and live balance ledgers.',
+      features: [
+        'Automated monthly cron accruals (1.0 EL & 0.5 CL) + joining pro-rata credits',
+        'Full-day, half-day & short-leave applications on Web and Mobile',
+        'Manager & HR approval workflow with balance history ledger',
+        'Approved paid & unpaid leaves automatically drive payroll LOP',
+      ],
+    },
+    'salary-prep': {
+      title: 'Employee Salary Preparation & Onboarding Sync',
+      icon: 'pi pi-user-edit',
+      lordIcon: 'https://cdn.lordicon.com/bgebyztw.json',
+      bgClass: 'bg-teal-50 dark:bg-teal-950/20',
+      textClass: 'text-teal-600',
+      description: 'Unified HR Admin salary workbench displaying all company employees, 7 live KPIs, two-way Monthly/Annual CTC configuration, joining-month proration, revisions, hold/release, and one-click payroll runs.',
+      features: [
+        'Auto-fetches all onboarded employees (Pending Setup or Salary Not Configured)',
+        'Two-way Monthly Salary <-> Annual CTC builder with custom component overrides',
+        'Accurate joining-date & exit-date mid-month proration & decimal-safe LOP',
+        'Append-only Salary Revision History (Previous -> Revised + Actor + Reason)',
+      ],
+    },
+    'payroll': {
+      title: 'Enterprise Payroll, Statutory Engine & PDF Payslips',
+      icon: 'pi pi-calculator',
+      bgClass: 'bg-emerald-50 dark:bg-emerald-950/20',
+      textClass: 'text-emerald-600',
+      description: 'Full end-to-end payroll lifecycle with country/state statutory policies (India PF, ESI, State PT, New/Old TDS, LWF, Gratuity & UAE WPS/EOSB), Maker-Checker approvals, 15 reports, and PDFKit payslips.',
+      features: [
+        '12+ Payroll screens: Dashboard, Settings, Components, Structures, Runs, Approvals & Reports',
+        'Country-isolated statutory engine (never leaks Indian taxes into UAE companies)',
+        'Maker-Checker approval lock preventing duplicate runs or silent edits',
+        'Official individual ESS & HR bulk downloadable PDF payslips + 15 CSV/JSON reports',
+      ],
+    },
+    'probation': {
+      title: 'Probation & Performance Reviews',
+      icon: 'pi pi-user-check',
+      bgClass: 'bg-amber-50 dark:bg-amber-950/20',
+      textClass: 'text-amber-600',
+      description: 'Track 6-month probation milestones, structured appraisal cycles, manager ratings for direct reportees, and HR final confirmation approvals.',
+      features: [
+        'Manager evaluation strictly scoped to direct reportees',
+        'Dedicated HR final rating & confirmation approval controls',
+        'Probation end-date alerts, extensions & confirmation letters',
+        'Full historical appraisal records per employee',
+      ],
+    },
+    'expense': {
+      title: 'Expense Claims & Payroll Reimbursement Sync',
+      icon: 'pi pi-receipt',
+      bgClass: 'bg-rose-50 dark:bg-rose-950/20',
+      textClass: 'text-rose-600',
+      description: 'Employees submit travel, meal, and operational expense claims with receipt uploads; approved claims sync straight into monthly payroll adjustments.',
+      features: [
+        'Itemized claims with receipt photo uploads & fullscreen viewer',
+        'HR & Finance approval queue with claim tracking numbers',
+        'One-click sync of approved expenses into non-taxable payroll adjustments',
+        'Employee Expense Statement ledger export',
+      ],
+    },
+    'ticket': {
+      title: 'Support Helpdesk & Kanban Task Management',
+      icon: 'pi pi-briefcase',
+      bgClass: 'bg-purple-50 dark:bg-purple-950/20',
+      textClass: 'text-purple-600',
+      description: 'Internal IT/HR/Admin helpdesk ticketing paired with Kanban & Table work management boards for seamless day-to-day team execution.',
+      features: [
+        'Categorized HR, Admin & IT support tickets with comment timelines',
+        'Kanban board & Table task tracking with priority & progress sliders',
+        'Due date tracking, team assignment & status history',
+        'Accessible across both Web Portal and Mobile App',
+      ],
+    },
+    'exit': {
+      title: 'Resignation, Exit Interviews & Offboarding',
+      icon: 'pi pi-file-export',
+      bgClass: 'bg-indigo-50 dark:bg-indigo-950/20',
+      textClass: 'text-indigo-600',
+      description: 'Structured digital offboarding workflow covering resignation applications, notice period countdowns, exit interview feedback, asset return, and exit-month salary proration.',
+      features: [
+        'Digital resignation submission & notice period tracking',
+        'Exit interview feedback workflow with HR approval controls',
+        'Last working day automatically prorates final-month payroll',
+        'Immediate session invalidation upon employee deactivation',
+      ],
     },
     'profile': {
       title: 'Employee Records & Directory',
@@ -166,107 +387,39 @@ export class Landing implements OnInit, OnDestroy {
       lordIcon: 'https://cdn.lordicon.com/bhfjfgqz.json',
       bgClass: 'bg-purple-50 dark:bg-purple-950/20',
       textClass: 'text-purple-600',
-      description: 'Our employee management software keeps your team information in one safe, confidential, and secure place.',
-      features: ['Employee directory with contact details', 'Confidential storage for records & assets', 'Works across remote & multi-office locations', 'Emergency contact & document library']
+      description: 'Keep employee profiles, gallery avatars, documents, reporting hierarchy, and assigned company assets securely organized with strict company isolation.',
+      features: [
+        'Employee directory with search, filters & reporting manager assignment',
+        'Gallery profile photo upload from Web or Android Mobile App',
+        'Assigned company assets & authenticated document storage',
+        'Strict multi-tenant company isolation at every API endpoint',
+      ],
     },
-    'probation': {
-      title: 'Performance Reviews & Goals',
-      icon: 'pi pi-user-check',
-      bgClass: 'bg-amber-50 dark:bg-amber-950/20',
-      textClass: 'text-amber-600',
-      description: 'Seamless performance appraisals & goal tracking. Monitor 6-month probation evaluations and confirmation decisions.',
-      features: ['Reusable review forms & appraisals', 'Collect feedback from managers & colleagues', 'Probation end-date tracker', 'Confirmation & extension workflows']
+    'calendar': {
+      title: 'Monthly Attendance Calendar & Holidays',
+      icon: 'pi pi-calendar',
+      lordIcon: 'https://cdn.lordicon.com/bgebyztw.json',
+      bgClass: 'bg-emerald-50 dark:bg-emerald-950/20',
+      textClass: 'text-emerald-600',
+      description: 'Visual monthly calendar combining daily punches, approved leaves, company holidays, weekly offs, and shift duration totals.',
+      features: [
+        'Visual color-coded daily attendance calendar',
+        'Company-specific & global holiday calendar management',
+        'Weekly off & half-day calculation synced to payroll',
+        'Accessible in both ESS Web and StaffHub Android App',
+      ],
     },
-    'expense': {
-      title: 'Expense Claims & Receipts',
-      icon: 'pi pi-receipt',
-      bgClass: 'bg-rose-50 dark:bg-rose-950/20',
-      textClass: 'text-rose-600',
-      description: 'Do your employees need to submit expense claims for travel, meals, mileage, or phone costs? Included with StaffHub.',
-      features: ['Easily submit claims with scanned receipts', 'Review & approval for designated managers', 'Custom cost categories for tracking', 'Fullscreen receipt photo viewer']
-    },
-    'ticket': {
-      title: 'Support Ticket Helpdesk',
-      icon: 'pi pi-ticket',
-      bgClass: 'bg-purple-50 dark:bg-purple-950/20',
-      textClass: 'text-purple-600',
-      description: 'Raise support tickets for Administration, HR-CRG, and IT Helpdesk. CC team members and post updates.',
-      features: ['3 managed support categories', 'CC team members notification', 'Activity comment timeline', 'Status resolution workflow']
-    },
-    'task': {
-      title: 'Task Management & Kanban Boards',
-      icon: 'pi pi-briefcase',
-      bgClass: 'bg-blue-50 dark:bg-blue-950/20',
-      textClass: 'text-blue-600',
-      description: 'Assign, track, and collaborate on team tasks across projects with Kanban boards, progress sliders, and table views.',
-      features: ['Kanban style task & work tracking', 'Custom status columns & progress sliders', 'Due date reminders & priority tags', 'Activity logs & task checklists']
-    },
-    'payroll': {
-      title: 'Payroll & Other Integrations',
-      icon: 'pi pi-calculator',
-      bgClass: 'bg-teal-50 dark:bg-teal-950/20',
-      textClass: 'text-teal-600',
-      description: 'StaffHub integrates verified attendance, leaves, and salary structures to streamline monthly payroll processing.',
-      features: ['Automated salary calculation', 'Deduction & allowance rules', 'Downloadable PDF salary slips', 'Payroll summary reporting']
-    },
-    'exit': {
-      title: 'Resignation & Exit Management',
-      icon: 'pi pi-file-export',
-      bgClass: 'bg-indigo-50 dark:bg-indigo-950/20',
-      textClass: 'text-indigo-600',
-      description: 'Digital offboarding workflow to manage resignation submissions, notice period countdowns, and exit surveys.',
-      features: ['Digital resignation application', 'Notice period countdown tracker', 'Exit interview feedback surveys', 'Offboarding clearance checklist']
-    }
   };
 
   openModuleDetails(moduleKey: string) {
     this.selectedModule = this.moduleDetails[moduleKey];
-    this.isModuleDialogVisible = true;
+    if (this.selectedModule) {
+      this.isModuleDialogVisible = true;
+      this.cdr.markForCheck();
+    }
   }
 
   colorsList = ['indigo', 'emerald', 'violet', 'orange', 'amber', 'rose', 'blue', 'red'];
-
-  features = [
-    {
-      icon: 'pi pi-users',
-      title: 'Employee Management',
-      description:
-        'Maintain employee records, profiles, departments, and documents from one place.'
-    },
-    {
-      icon: 'pi pi-calendar',
-      title: 'Attendance Management',
-      description:
-        'Track employee attendance, shifts, overtime, and working hours.'
-    },
-    {
-      icon: 'pi pi-wallet',
-      title: 'Payroll',
-      description:
-        'Generate salaries with automatic calculations and deductions.'
-    },
-    {
-      icon: 'pi pi-briefcase',
-      title: 'Recruitment',
-      description:
-        'Manage hiring, interviews, onboarding, and candidate tracking.'
-    },
-    {
-      icon: 'pi pi-chart-line',
-      title: 'Reports & Analytics',
-      description:
-        'Generate insightful HR reports and analytics for better decisions.'
-    },
-    {
-      icon: 'pi pi-shield',
-      title: 'Role Based Access',
-      description:
-        'Secure access for Admin, HR, Manager, and Employees.'
-    }
-  ];
-
-  
-
 
   get textColor() {
     const map: any = {
@@ -291,7 +444,7 @@ export class Landing implements OnInit, OnDestroy {
       amber: 'bg-amber-500 hover:bg-amber-600 focus:ring-amber-500/20',
       rose: 'bg-rose-600 hover:bg-rose-700 focus:ring-rose-500/20',
       blue: 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500/20',
-      red: 'bg-red-600 hover:bg-red-700 focus:ring-red-500/20'
+      red: 'bg-red-600 hover:bg-red-700 focus:ring-red-500/20',
     };
     return map[this.selectedColor] || 'bg-indigo-600 hover:bg-indigo-700';
   }
@@ -305,7 +458,7 @@ export class Landing implements OnInit, OnDestroy {
       amber: 'border-amber-500 hover:bg-amber-50/50 text-amber-500 dark:hover:bg-amber-950/20',
       rose: 'border-rose-600 hover:bg-rose-50/50 text-rose-600 dark:hover:bg-rose-950/20',
       blue: 'border-blue-600 hover:bg-blue-50/50 text-blue-600 dark:hover:bg-blue-950/20',
-      red: 'border-red-600 hover:bg-red-50/50 text-red-600 dark:hover:bg-red-950/20'
+      red: 'border-red-600 hover:bg-red-50/50 text-red-600 dark:hover:bg-red-950/20',
     };
     return map[this.selectedColor] || 'border-indigo-600 text-indigo-600';
   }
@@ -319,7 +472,7 @@ export class Landing implements OnInit, OnDestroy {
       amber: 'from-amber-500 via-amber-600 to-orange-500',
       rose: 'from-rose-600 via-rose-700 to-purple-500',
       blue: 'from-blue-600 via-blue-700 to-sky-500',
-      red: 'from-red-600 via-red-700 to-orange-600'
+      red: 'from-red-600 via-red-700 to-orange-600',
     };
     return map[this.selectedColor] || 'from-indigo-600 via-indigo-700 to-emerald-500';
   }
@@ -333,7 +486,7 @@ export class Landing implements OnInit, OnDestroy {
       amber: 'text-amber-500 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300',
       rose: 'text-rose-600 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300',
       blue: 'text-blue-600 bg-blue-50 dark:bg-blue-950/40 dark:text-blue-300',
-      red: 'text-red-600 bg-red-50 dark:bg-red-950/40 dark:text-red-300'
+      red: 'text-red-600 bg-red-50 dark:bg-red-950/40 dark:text-red-300',
     };
     return map[this.selectedColor] || 'text-indigo-600 bg-indigo-50';
   }
@@ -350,7 +503,7 @@ export class Landing implements OnInit, OnDestroy {
     const section = document.getElementById(id);
     if (section) {
       section.scrollIntoView({
-        behavior: 'smooth'
+        behavior: 'smooth',
       });
     }
   }
