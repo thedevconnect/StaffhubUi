@@ -1,0 +1,124 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <button pButton icon="pi pi-refresh" label="Refresh" class="p-button-sm p-button-outlined" [loading]="loading" (click)="loadMyPayroll()"></button>
+</div>
+
+<div *ngIf="data" class="space-y-6">
+  <!-- KPI Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white border rounded-xl p-4 shadow-sm">
+      <p class="text-[10px] font-bold uppercase text-slate-400">Annual CTC</p>
+      <p class="text-2xl font-black text-slate-800 font-mono mt-1">{{ symbol }}{{ data.profile?.annual_ctc | number:'1.2-2' }}</p>
+      <p class="text-xs text-slate-500 mt-1">Monthly CTC: {{ symbol }}{{ data.profile?.monthly_ctc | number:'1.2-2' }}</p>
+    </div>
+    <div class="bg-white border rounded-xl p-4 shadow-sm">
+      <p class="text-[10px] font-bold uppercase text-slate-400">Monthly Gross</p>
+      <p class="text-2xl font-black text-indigo-700 font-mono mt-1">{{ symbol }}{{ data.profile?.monthly_gross | number:'1.2-2' }}</p>
+      <p class="text-xs text-slate-500 mt-1">Basic: {{ symbol }}{{ data.profile?.basic_salary | number:'1.2-2' }}</p>
+    </div>
+    <div class="bg-white border rounded-xl p-4 shadow-sm">
+      <p class="text-[10px] font-bold uppercase text-slate-400">Estimated Deductions</p>
+      <p class="text-2xl font-black text-rose-600 font-mono mt-1">{{ symbol }}{{ data.profile?.total_deductions | number:'1.2-2' }}</p>
+      <p class="text-xs text-slate-500 mt-1">Employer Contrib: {{ symbol }}{{ data.profile?.employer_contributions | number:'1.2-2' }}</p>
+    </div>
+    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 shadow-sm">
+      <p class="text-[10px] font-bold uppercase text-emerald-700">Est. Monthly Take-Home</p>
+      <p class="text-2xl font-black text-emerald-700 font-mono mt-1">{{ symbol }}{{ data.profile?.estimated_net_salary | number:'1.2-2' }}</p>
+      <p class="text-xs text-emerald-700 mt-1">Bank: {{ data.profile?.bank?.maskedAccountNumber || 'Not Linked' }}</p>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div class="border-b px-4 pt-3 flex gap-2">
+      <button (click)="activeTab = 'structure'" class="px-3 py-2 text-xs font-bold border-b-2" [ngClass]="activeTab === 'structure' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'">My Salary Structure</button>
+      <button (click)="activeTab = 'payslips'" class="px-3 py-2 text-xs font-bold border-b-2" [ngClass]="activeTab === 'payslips' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'">My Payslips ({{ data.payslips?.length || 0 }})</button>
+      <button (click)="activeTab = 'history'" class="px-3 py-2 text-xs font-bold border-b-2" [ngClass]="activeTab === 'history' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'">Revision & Payroll History</button>
+    </div>
+
+    <div class="p-4 text-xs" *ngIf="activeTab === 'structure'">
+      <div *ngIf="data.profile?.breakup; else noStruct" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="border rounded-xl p-4 space-y-1.5">
+          <p class="font-bold text-emerald-700 uppercase text-[10px]">Earnings</p>
+          <div *ngFor="let e of data.profile.breakup.earnings" class="flex justify-between"><span>{{ e.name }}</span><span class="font-mono font-semibold">{{ symbol }}{{ e.monthly_amount | number:'1.2-2' }}</span></div>
+        </div>
+        <div class="border rounded-xl p-4 space-y-1.5">
+          <p class="font-bold text-rose-700 uppercase text-[10px]">Deductions</p>
+          <div *ngFor="let d of data.profile.breakup.deductions" class="flex justify-between"><span>{{ d.name }}</span><span class="font-mono text-rose-600">{{ symbol }}{{ d.monthly_amount | number:'1.2-2' }}</span></div>
+        </div>
+        <div class="border rounded-xl p-4 space-y-1.5">
+          <p class="font-bold text-violet-700 uppercase text-[10px]">Employer Contributions</p>
+          <div *ngFor="let c of data.profile.breakup.contributions" class="flex justify-between"><span>{{ c.name }}</span><span class="font-mono text-violet-700">{{ symbol }}{{ c.monthly_amount | number:'1.2-2' }}</span></div>
+        </div>
+      </div>
+      <ng-template #noStruct><p class="text-center text-slate-400 py-8">Your salary structure has not been assigned by HR yet.</p></ng-template>
+    </div>
+
+    <div class="p-4" *ngIf="activeTab === 'payslips'">
+      <p-table [value]="data.payslips || []" [paginator]="true" [rows]="8" styleClass="p-datatable-sm p-datatable-striped">
+        <ng-template pTemplate="header">
+          <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+            <th>Payslip #</th>
+            <th>Period</th>
+            <th class="text-right">Gross</th>
+            <th class="text-right">Deductions</th>
+            <th class="text-right">Net Pay</th>
+            <th>Status</th>
+            <th class="text-right">Download</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-p>
+          <tr class="text-xs">
+            <td class="font-mono font-bold text-indigo-700">{{ p.payslip_number }}</td>
+            <td>{{ p.month }}/{{ p.year }}</td>
+            <td class="text-right font-mono">{{ symbol }}{{ p.gross_earnings | number:'1.2-2' }}</td>
+            <td class="text-right font-mono text-rose-600">{{ symbol }}{{ p.total_deductions | number:'1.2-2' }}</td>
+            <td class="text-right font-mono font-bold text-emerald-700">{{ symbol }}{{ p.net_payable | number:'1.2-2' }}</td>
+            <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">{{ p.status }}</span></td>
+            <td class="text-right whitespace-nowrap">
+              <button pButton icon="pi pi-eye" label="View" class="p-button-text p-button-sm" (click)="previewPayslip(p)"></button>
+              <button pButton icon="pi pi-file-pdf" label="Download PDF" class="p-button-sm p-button-outlined" (click)="downloadPayslip(p)"></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">No payslips generated yet.</td></tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <div class="p-4 space-y-4 text-xs" *ngIf="activeTab === 'history'">
+      <h4 class="font-bold text-slate-800">Salary Revision History</h4>
+      <div *ngFor="let h of data.salaryHistory || []" class="p-3 rounded-lg border flex justify-between items-center">
+        <div><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]">{{ h.revision_type }}</span> · Effective <strong>{{ h.effective_from | slice:0:10 }}</strong><p class="text-slate-500 mt-0.5">{{ h.reason }}</p></div>
+        <div class="font-mono font-bold">Gross: {{ symbol }}{{ (h.monthly_gross || h.monthly_salary) | number:'1.2-2' }}</div>
+      </div>
+      <p *ngIf="!data.salaryHistory?.length" class="text-slate-400 text-center py-4">No salary revisions recorded.</p>
+    </div>
+  </div>
+</div>
+
+<p-dialog [(visible)]="showPreviewModal" [modal]="true" [style]="{ width: '740px', maxWidth: '95vw' }" header="My Payslip">
+  <div *ngIf="previewSnap" class="space-y-3 text-xs">
+    <div class="rounded-xl bg-indigo-950 text-white p-4 flex justify-between">
+      <div><h3 class="font-bold text-sm">{{ previewSnap.company?.name }}</h3><p class="text-[11px] text-indigo-200">{{ previewSnap.periodLabel }}</p></div>
+      <div class="text-right font-mono">{{ previewSnap.payslipNumber }}</div>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="border rounded-lg p-3 space-y-1">
+        <p class="font-bold text-emerald-700 uppercase text-[10px]">Earnings</p>
+        <div *ngFor="let e of previewSnap.earnings" class="flex justify-between"><span>{{ e.component_name }}</span><span class="font-mono">{{ e.amount | number:'1.2-2' }}</span></div>
+      </div>
+      <div class="border rounded-lg p-3 space-y-1">
+        <p class="font-bold text-rose-700 uppercase text-[10px]">Deductions</p>
+        <div *ngFor="let d of previewSnap.deductions" class="flex justify-between"><span>{{ d.component_name }}</span><span class="font-mono text-rose-600">{{ d.amount | number:'1.2-2' }}</span></div>
+      </div>
+    </div>
+    <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
+      <div class="font-black text-emerald-800 text-base font-mono">Net Pay: {{ previewSnap.currencySymbol }}{{ previewSnap.totals?.netPayable | number:'1.2-2' }}</div>
+      <div class="text-[11px] italic text-emerald-700">{{ previewSnap.totals?.netInWords }}</div>
+    </div>
+  </div>
+</p-dialog>

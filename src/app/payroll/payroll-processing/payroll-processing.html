@@ -1,0 +1,209 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex flex-wrap items-center gap-2">
+    <select [(ngModel)]="selectedMonth" (change)="loadPeriodState()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+      <option *ngFor="let m of months" [ngValue]="m.value">{{ m.label }}</option>
+    </select>
+    <select [(ngModel)]="selectedYear" (change)="loadPeriodState()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+      <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
+    </select>
+    <button pButton icon="pi pi-eye" label="Live Preview" class="p-button-sm p-button-outlined" [loading]="processing" (click)="runPreview()" [disabled]="activeRun && !canEditRun"></button>
+    <button pButton icon="pi pi-cog" [label]="activeRun ? 'Recalculate Draft' : 'Generate Payroll Run'" class="p-button-sm" [loading]="processing" (click)="generateOrRecalculateDraft()" [disabled]="activeRun && !canEditRun"></button>
+    <button *ngIf="canEditRun" pButton icon="pi pi-send" label="Submit for Approval" class="p-button-sm p-button-success" (click)="showSubmitModal = true"></button>
+  </div>
+</div>
+
+<!-- Run Summary Banner -->
+<div *ngIf="activeRun || previewData" class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5 text-xs">
+  <div class="bg-white border rounded-xl p-3">
+    <p class="text-[10px] font-bold uppercase text-slate-400">Run / Status</p>
+    <p class="font-bold text-slate-800 mt-0.5">{{ activeRun ? activeRun.run_code : 'LIVE PREVIEW' }}</p>
+    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">{{ activeRun ? activeRun.status : 'Not Saved Yet' }}</span>
+  </div>
+  <div class="bg-white border rounded-xl p-3">
+    <p class="text-[10px] font-bold uppercase text-slate-400">Processed / Hold</p>
+    <p class="text-lg font-black text-slate-800 mt-0.5">{{ activeRun ? activeRun.processed_employees : previewData.totals.processedEmployees }} <span class="text-xs text-amber-600">/ {{ activeRun ? activeRun.on_hold_employees : previewData.totals.onHoldEmployees }}</span></p>
+  </div>
+  <div class="bg-white border rounded-xl p-3">
+    <p class="text-[10px] font-bold uppercase text-slate-400">Total Gross</p>
+    <p class="text-lg font-black text-slate-800 font-mono mt-0.5">{{ (activeRun ? activeRun.total_gross : previewData.totals.totalGross) | number:'1.2-2' }}</p>
+  </div>
+  <div class="bg-white border rounded-xl p-3">
+    <p class="text-[10px] font-bold uppercase text-slate-400">Total Deductions</p>
+    <p class="text-lg font-black text-rose-600 font-mono mt-0.5">{{ (activeRun ? activeRun.total_deductions : previewData.totals.totalDeductions) | number:'1.2-2' }}</p>
+  </div>
+  <div class="bg-white border rounded-xl p-3">
+    <p class="text-[10px] font-bold uppercase text-slate-400">Employer Contrib.</p>
+    <p class="text-lg font-black text-violet-700 font-mono mt-0.5">{{ (activeRun ? activeRun.total_employer_contributions : previewData.totals.totalEmployerContributions) | number:'1.2-2' }}</p>
+  </div>
+  <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+    <p class="text-[10px] font-bold uppercase text-emerald-700">Total Net Pay</p>
+    <p class="text-lg font-black text-emerald-700 font-mono mt-0.5">{{ (activeRun ? activeRun.total_net_pay : previewData.totals.totalNetPay) | number:'1.2-2' }}</p>
+  </div>
+</div>
+
+<div *ngIf="activeRun?.rejection_reason" class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+  <strong>Rejected by Approver:</strong> {{ activeRun?.rejection_reason }} — You can edit inputs, recalculate, and re-submit.
+</div>
+
+<div *ngIf="!activeRun && !previewData && !loading" class="bg-white border border-dashed border-slate-300 rounded-xl p-10 text-center space-y-3">
+  <i class="pi pi-calculator text-3xl text-indigo-400"></i>
+  <h3 class="text-sm font-bold text-slate-800">No Payroll Run Created Yet for Selected Month</h3>
+  <p class="text-xs text-slate-500 max-w-md mx-auto">Click <strong>Live Preview</strong> to inspect attendance, leaves, LOP, and statutory deductions, or click <strong>Generate Payroll Run</strong> to save a Draft run.</p>
+  <div class="flex justify-center gap-2 pt-2">
+    <button pButton icon="pi pi-eye" label="Run Live Preview" class="p-button-sm p-button-outlined" (click)="runPreview()"></button>
+    <button pButton icon="pi pi-play" label="Generate Payroll Run" class="p-button-sm" (click)="generateOrRecalculateDraft()"></button>
+  </div>
+</div>
+
+<!-- Employee-Wise Expandable Calculation Table -->
+<div *ngIf="activeRun || previewData" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <h3 class="text-sm font-bold text-slate-800">Employee-Wise Calculation Sheet ({{ displayRows.length }})</h3>
+      <a *ngIf="activeRun" routerLink="/payroll/payroll-approvals" class="text-xs font-bold text-indigo-600 hover:underline">Go to Approvals →</a>
+    </div>
+    <div class="flex items-center gap-2">
+      <input type="text" [(ngModel)]="search" placeholder="Search employee..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-52" />
+      <select [(ngModel)]="departmentFilter" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+        <option value="ALL">All Departments</option>
+        <option *ngFor="let d of departments" [value]="d">{{ d }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-xs border-collapse">
+      <thead>
+        <tr class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b">
+          <th class="p-3 text-left w-8"></th>
+          <th class="p-3 text-left">Employee</th>
+          <th class="p-3 text-center">Payable / LOP</th>
+          <th class="p-3 text-right">Basic</th>
+          <th class="p-3 text-right">Gross Earnings</th>
+          <th class="p-3 text-right">PF / ESI / PT / TDS</th>
+          <th class="p-3 text-right">Deductions</th>
+          <th class="p-3 text-right">Emp. Contrib.</th>
+          <th class="p-3 text-right">Net Payable</th>
+          <th class="p-3 text-center">Status</th>
+          <th class="p-3 text-right" *ngIf="canEditRun">Edit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let row of displayRows">
+          <tr class="border-b hover:bg-slate-50/70">
+            <td class="p-2.5 text-center">
+              <button type="button" (click)="toggleExpand(row.employee_id)" class="text-slate-500 hover:text-indigo-700">
+                <i class="pi" [ngClass]="expandedIds.has(row.employee_id) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+              </button>
+            </td>
+            <td class="p-2.5">
+              <div class="font-bold text-slate-800">{{ row.employee_name }}</div>
+              <div class="text-[11px] text-slate-400">{{ row.employee_code }} · {{ row.department }}</div>
+            </td>
+            <td class="p-2.5 text-center font-mono">
+              <span class="font-bold text-slate-800">{{ row.payable_days }}</span> / {{ row.divisor_days }}
+              <div class="text-[10px]" [ngClass]="row.lop_days > 0 ? 'text-rose-600 font-bold' : 'text-slate-400'">LOP: {{ row.lop_days }}</div>
+            </td>
+            <td class="p-2.5 text-right font-mono">{{ row.basic_salary | number:'1.2-2' }}</td>
+            <td class="p-2.5 text-right font-mono font-semibold text-slate-800">{{ row.gross_earnings | number:'1.2-2' }}</td>
+            <td class="p-2.5 text-right font-mono text-[11px] text-slate-500">
+              PF {{ row.pf_employee | number:'1.0-0' }} · ESI {{ row.esi_employee | number:'1.0-0' }} · PT {{ row.pt_employee | number:'1.0-0' }} · TDS {{ row.tds_employee | number:'1.0-0' }}
+            </td>
+            <td class="p-2.5 text-right font-mono text-rose-600 font-semibold">{{ row.total_deductions | number:'1.2-2' }}</td>
+            <td class="p-2.5 text-right font-mono text-violet-700">{{ row.total_employer_contributions | number:'1.2-2' }}</td>
+            <td class="p-2.5 text-right font-mono font-black text-emerald-700">{{ row.net_payable | number:'1.2-2' }}</td>
+            <td class="p-2.5 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                [ngClass]="row.is_on_hold ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'">
+                {{ row.is_on_hold ? 'On Hold' : row.status }}
+              </span>
+            </td>
+            <td class="p-2.5 text-right" *ngIf="canEditRun">
+              <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="openEditModal(row)"></button>
+            </td>
+          </tr>
+
+          <!-- Expandable Salary Breakup Row -->
+          <tr *ngIf="expandedIds.has(row.employee_id)" class="bg-indigo-50/40 border-b">
+            <td [attr.colspan]="canEditRun ? 11 : 10" class="p-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-lg border p-3 space-y-1">
+                  <p class="font-bold text-emerald-700 uppercase text-[10px] mb-1">Earnings Breakup (LOP Deduction: {{ row.lop_deduction | number:'1.2-2' }})</p>
+                  <div *ngFor="let e of row.earnings" class="flex justify-between text-xs">
+                    <span>{{ e.component_name }}</span>
+                    <span class="font-mono font-semibold">{{ e.amount | number:'1.2-2' }}</span>
+                  </div>
+                </div>
+                <div class="bg-white rounded-lg border p-3 space-y-1">
+                  <p class="font-bold text-rose-700 uppercase text-[10px] mb-1">Employee Deductions</p>
+                  <div *ngFor="let d of row.deductions" class="flex justify-between text-xs">
+                    <span>{{ d.component_name }}</span>
+                    <span class="font-mono font-semibold text-rose-600">{{ d.amount | number:'1.2-2' }}</span>
+                  </div>
+                  <p *ngIf="!row.deductions?.length" class="text-slate-400">No deductions</p>
+                </div>
+                <div class="bg-white rounded-lg border p-3 space-y-1">
+                  <p class="font-bold text-violet-700 uppercase text-[10px] mb-1">Attendance & Employer Contributions</p>
+                  <div class="text-[11px] text-slate-600 pb-2 border-b">
+                    Present: <strong>{{ row.present_days }}</strong> · Paid Leave: <strong>{{ row.paid_leave_days }}</strong> · Holidays: <strong>{{ row.holiday_days }}</strong> · Weekly Offs: <strong>{{ row.weekly_off_days }}</strong> · OT Hrs: <strong>{{ row.overtime_hours }}</strong>
+                  </div>
+                  <div *ngFor="let c of row.contributions" class="flex justify-between text-xs pt-0.5">
+                    <span>{{ c.component_name }}</span>
+                    <span class="font-mono font-semibold text-violet-700">{{ c.amount | number:'1.2-2' }}</span>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Edit Permitted Payroll Inputs Modal -->
+<p-dialog [(visible)]="showEditModal" [modal]="true" [style]="{ width: '460px', maxWidth: '95vw' }" [header]="'Adjust Payroll Inputs — ' + (editTarget?.employee_name || '')">
+  <div class="space-y-3 text-xs pt-2">
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">LOP Days Override</label>
+        <input type="number" step="0.5" min="0" [(ngModel)]="editLopDays" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Overtime Hours</label>
+        <input type="number" step="0.5" min="0" [(ngModel)]="editOvertimeHours" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+      </div>
+    </div>
+    <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="editIsOnHold" /> Place Employee On Hold for this Run</label>
+    <div *ngIf="editIsOnHold">
+      <label class="block font-semibold text-slate-600 mb-1">Hold Reason</label>
+      <input type="text" [(ngModel)]="editHoldReason" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Remarks</label>
+      <textarea rows="2" [(ngModel)]="editRemarks" class="w-full border border-slate-300 rounded-lg p-2"></textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showEditModal = false"></button>
+    <button pButton label="Recalculate & Save" icon="pi pi-check" class="p-button-sm" [loading]="savingEdit" (click)="saveEmployeeInputs()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Submit for Approval Modal -->
+<p-dialog [(visible)]="showSubmitModal" [modal]="true" [style]="{ width: '440px', maxWidth: '95vw' }" header="Submit Payroll for Approval">
+  <div class="space-y-3 text-xs pt-2">
+    <p>Submit <strong>{{ activeRun?.run_code }}</strong> ({{ activeRun?.processed_employees }} employees, Net Pay: <strong>{{ activeRun?.total_net_pay | number:'1.2-2' }}</strong>) to authorized approvers?</p>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Submission Notes</label>
+      <textarea rows="3" [(ngModel)]="submitRemarks" placeholder="Optional review notes for approver..." class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showSubmitModal = false"></button>
+    <button pButton label="Confirm Submit" icon="pi pi-send" class="p-button-sm p-button-success" [loading]="submitting" (click)="submitForApproval()"></button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,127 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex items-center gap-2">
+    <select [(ngModel)]="statusFilter" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+      <option value="ALL">All Statuses</option>
+      <option value="Pending Approval">Pending Approval</option>
+      <option value="Approved">Approved</option>
+      <option value="Paid">Paid</option>
+      <option value="Rejected">Rejected</option>
+      <option value="Draft">Draft</option>
+    </select>
+    <button pButton icon="pi pi-refresh" label="Refresh" class="p-button-sm p-button-outlined" [loading]="loading" (click)="loadRuns()"></button>
+  </div>
+</div>
+
+<div class="space-y-6">
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <p-table [value]="filteredRuns" [loading]="loading" [paginator]="true" [rows]="8" styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+          <th pSortableColumn="run_code">Run Code <p-sortIcon field="run_code"></p-sortIcon></th>
+          <th>Period</th>
+          <th class="text-center">Staff</th>
+          <th class="text-right">Gross</th>
+          <th class="text-right">Deductions</th>
+          <th class="text-right" pSortableColumn="total_net_pay">Net Pay <p-sortIcon field="total_net_pay"></p-sortIcon></th>
+          <th>Status</th>
+          <th class="text-right">Workflow Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-r>
+        <tr class="text-xs">
+          <td class="font-mono font-bold text-indigo-700 cursor-pointer hover:underline" (click)="inspectRun(r.id)">{{ r.run_code }}</td>
+          <td class="font-semibold">{{ r.period_label || (r.month + '/' + r.year) }}</td>
+          <td class="text-center">{{ r.processed_employees }}</td>
+          <td class="text-right font-mono">{{ r.total_gross | number:'1.2-2' }}</td>
+          <td class="text-right font-mono text-rose-600">{{ r.total_deductions | number:'1.2-2' }}</td>
+          <td class="text-right font-mono font-bold text-emerald-700">{{ r.total_net_pay | number:'1.2-2' }}</td>
+          <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="badgeClass(r.status)">{{ r.status }}</span></td>
+          <td class="text-right whitespace-nowrap space-x-1">
+            <button pButton icon="pi pi-eye" class="p-button-text p-button-sm" (click)="inspectRun(r.id)"></button>
+            <button *ngIf="r.status === 'Pending Approval'" pButton icon="pi pi-check" label="Approve" class="p-button-sm p-button-success" (click)="openDecision(r, 'APPROVE')"></button>
+            <button *ngIf="r.status === 'Pending Approval'" pButton icon="pi pi-times" label="Reject" class="p-button-sm p-button-danger p-button-outlined" (click)="openDecision(r, 'REJECT')"></button>
+            <button *ngIf="r.status === 'Approved'" pButton icon="pi pi-file-pdf" label="Payslips" class="p-button-sm p-button-outlined" [loading]="actionLoading" (click)="generatePayslips(r)"></button>
+            <button *ngIf="r.status === 'Approved'" pButton icon="pi pi-wallet" label="Confirm Paid" class="p-button-sm" (click)="openPaymentModal(r)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="8" class="p-6 text-center text-xs text-slate-400">No payroll runs match this filter.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Approval Audit Trail & Selected Run Summary -->
+  <div *ngIf="selectedRun" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4 text-xs">
+    <div class="flex flex-wrap justify-between items-center border-b pb-3">
+      <div>
+        <h3 class="text-sm font-bold text-slate-800">{{ selectedRun.run_code }} — Approval Trail & Summary</h3>
+        <p class="text-slate-500">Payment Ref: {{ selectedRun.payment_reference || 'Pending' }} · Payment Date: {{ selectedRun.payment_date || 'Pending' }}</p>
+      </div>
+      <span class="px-3 py-1 rounded-full font-bold" [ngClass]="badgeClass(selectedRun.status)">{{ selectedRun.status }}</span>
+    </div>
+
+    <div class="space-y-2" *ngIf="selectedRun.approvals?.length">
+      <div *ngFor="let a of selectedRun.approvals" class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border">
+        <div>
+          <span class="font-bold text-indigo-700">{{ a.action }}</span> by <strong>{{ a.actor_name }}</strong> ({{ a.actor_role }})
+          <p class="text-slate-500 mt-0.5">{{ a.remarks }}</p>
+        </div>
+        <span class="text-[11px] text-slate-400">{{ a.created_at }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Approve / Reject Dialog -->
+<p-dialog [(visible)]="showDecisionModal" [modal]="true" [style]="{ width: '460px', maxWidth: '95vw' }" [header]="decisionMode === 'APPROVE' ? 'Approve & Finalize Payroll' : 'Reject Payroll Run'">
+  <div class="space-y-3 text-xs pt-2">
+    <p>Run: <strong>{{ selectedRun?.run_code }}</strong> · Net Pay: <strong>{{ selectedRun?.total_net_pay | number:'1.2-2' }}</strong></p>
+    <p *ngIf="decisionMode === 'APPROVE'" class="text-slate-600">Approving will lock this payroll period, freeze calculation snapshots, and generate immutable employee payslips.</p>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Remarks {{ decisionMode === 'REJECT' ? '(Mandatory) *' : '(Optional)' }}</label>
+      <textarea rows="3" [(ngModel)]="decisionRemarks" class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showDecisionModal = false"></button>
+    <button pButton [label]="decisionMode === 'APPROVE' ? 'Approve & Finalize' : 'Reject Run'" class="p-button-sm" [class.p-button-success]="decisionMode === 'APPROVE'" [class.p-button-danger]="decisionMode === 'REJECT'" [loading]="actionLoading" (click)="submitDecision()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Confirm Payment Dialog -->
+<p-dialog [(visible)]="showPaymentModal" [modal]="true" [style]="{ width: '460px', maxWidth: '95vw' }" header="Confirm Payroll Payment">
+  <div class="space-y-3 text-xs pt-2">
+    <p>Confirm authorized bank disbursement for <strong>{{ selectedRun?.run_code }}</strong> (Net Pay: <strong>{{ selectedRun?.total_net_pay | number:'1.2-2' }}</strong>).</p>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Payment Date *</label>
+        <input type="date" [(ngModel)]="paymentDate" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Payment Mode *</label>
+        <select [(ngModel)]="paymentMode" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+          <option value="BANK_TRANSFER">Bank Transfer (NEFT/IMPS/WPS)</option>
+          <option value="UPI">UPI</option>
+          <option value="CHEQUE">Cheque</option>
+          <option value="CASH">Cash</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Bank UTR / Batch Reference *</label>
+      <input type="text" [(ngModel)]="paymentReference" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Notes</label>
+      <textarea rows="2" [(ngModel)]="paymentNotes" class="w-full border border-slate-300 rounded-lg p-2"></textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-sm" (click)="showPaymentModal = false"></button>
+    <button pButton label="Confirm & Mark Paid" icon="pi pi-check" class="p-button-sm p-button-success" [loading]="actionLoading" (click)="confirmPayment()"></button>
+  </ng-template>
+</p-dialog>

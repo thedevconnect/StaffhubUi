@@ -1,0 +1,76 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <button pButton icon="pi pi-refresh" label="Refresh" class="p-button-sm p-button-outlined" [loading]="loading" (click)="loadData()"></button>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex gap-2">
+      <button (click)="activeTab = 'runs'" class="px-3 py-1.5 rounded-lg text-xs font-bold" [ngClass]="activeTab === 'runs' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'">
+        Payroll Runs Archive ({{ runs.length }})
+      </button>
+      <button (click)="activeTab = 'audit'" class="px-3 py-1.5 rounded-lg text-xs font-bold" [ngClass]="activeTab === 'audit' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'">
+        Payroll Audit Logs ({{ auditLogs.length }})
+      </button>
+    </div>
+    <input type="text" [(ngModel)]="search" placeholder="Search run code, actor, action..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-64" />
+  </div>
+
+  <p-table *ngIf="activeTab === 'runs'" [value]="filteredRuns" [loading]="loading" [paginator]="true" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+        <th pSortableColumn="run_code">Run Code <p-sortIcon field="run_code"></p-sortIcon></th>
+        <th>Period</th>
+        <th class="text-center">Staff</th>
+        <th class="text-right">Gross</th>
+        <th class="text-right">Deductions</th>
+        <th class="text-right">Employer Contrib.</th>
+        <th class="text-right">Net Pay</th>
+        <th>Payment Ref</th>
+        <th>Status</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-r>
+      <tr class="text-xs">
+        <td class="font-mono font-bold text-indigo-700">{{ r.run_code }}</td>
+        <td>{{ r.period_label || (r.month + '/' + r.year) }}</td>
+        <td class="text-center">{{ r.processed_employees }}</td>
+        <td class="text-right font-mono">{{ r.total_gross | number:'1.2-2' }}</td>
+        <td class="text-right font-mono text-rose-600">{{ r.total_deductions | number:'1.2-2' }}</td>
+        <td class="text-right font-mono text-violet-700">{{ r.total_employer_contributions | number:'1.2-2' }}</td>
+        <td class="text-right font-mono font-bold text-emerald-700">{{ r.total_net_pay | number:'1.2-2' }}</td>
+        <td class="font-mono text-[11px]">{{ r.payment_reference || '-' }}</td>
+        <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">{{ r.status }}</span></td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">No historical payroll runs found.</td></tr>
+    </ng-template>
+  </p-table>
+
+  <p-table *ngIf="activeTab === 'audit'" [value]="filteredAuditLogs" [loading]="loading" [paginator]="true" [rows]="15" styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+        <th>Timestamp</th>
+        <th>Entity</th>
+        <th>Action</th>
+        <th>Actor</th>
+        <th>Reason / Notes</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-l>
+      <tr class="text-xs">
+        <td class="font-mono text-[11px]">{{ l.created_at }}</td>
+        <td class="font-semibold">{{ l.entity_type }} #{{ l.entity_id || '-' }}</td>
+        <td><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]">{{ l.action }}</span></td>
+        <td>{{ l.actor_name || 'System' }} <span class="text-slate-400">({{ l.actor_role }})</span></td>
+        <td class="text-slate-600">{{ l.reason || '-' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="5" class="p-6 text-center text-xs text-slate-400">No audit entries logged yet.</td></tr>
+    </ng-template>
+  </p-table>
+</div>

@@ -1,242 +1,460 @@
 <p-toast></p-toast>
 
 <!-- Breadcrumb -->
-<div class="bg-white px-4 md:px-6 py-2 -mx-4 -mt-4 md:-mx-6 md:-mt-6 border-b border-slate-200">
+<div class="bg-white px-4 md:px-6 py-2 -mx-4 -mt-4 md:-mx-6 md:-mt-6 border-b border-slate-200 flex items-center justify-between gap-2">
   <p-breadcrumb [model]="breadcrumbItems"
     styleClass="!border-0 !rounded-none !bg-transparent !px-0 !py-1 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex items-center gap-2 text-xs">
+    <span *ngIf="overview?.currency" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold border border-slate-200">
+      <i class="pi pi-globe mr-1 text-slate-500"></i>{{ countryCode }} • {{ currencyCode }}
+    </span>
+    <span *ngIf="activeRun" class="px-2.5 py-1 rounded-lg font-bold border inline-flex items-center gap-1.5"
+      [ngClass]="statusBadgeClass(activeRun.status)">
+      <i [class]="isRunLocked ? 'pi pi-lock text-[10px]' : 'pi pi-clock text-[10px]'"></i>
+      {{ activeRun.run_code }} • {{ activeRun.status }}
+    </span>
+  </div>
 </div>
 
-<!-- Top Control & Action Bar -->
-<div
-  class="bg-white border-b border-slate-200 -mx-4 md:-mx-6 mb-6 px-4 md:px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
-  <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-    <div class="flex flex-col">
-      <label class="text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Month</label>
-      <p-select [options]="months" [(ngModel)]="selectedMonth" (onChange)="onMonthYearChange()"
-        styleClass="w-36"></p-select>
-    </div>
-    <div class="flex flex-col">
-      <label class="text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Year</label>
-      <p-select [options]="years" [(ngModel)]="selectedYear" (onChange)="onMonthYearChange()"
-        styleClass="w-28"></p-select>
-    </div>
-    <div class="flex flex-col flex-1 min-w-[240px]">
-      <label class="text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Search Employee</label>
-      <div class="relative w-full">
-        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-        <input type="text" pInputText placeholder="Search by name, code..." (input)="filterGlobal($event)"
-          class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+<!-- Top Controls & Workflow Bar -->
+<div class="bg-white border-b border-slate-200 -mx-4 md:-mx-6 mb-5 px-4 md:px-6 py-4 space-y-3">
+  <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+    <!-- Period & Search -->
+    <div class="flex flex-wrap items-end gap-3 flex-1">
+      <div class="flex flex-col">
+        <label class="text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Month</label>
+        <p-select [options]="months" [(ngModel)]="selectedMonth" (onChange)="onPeriodChange()"
+          styleClass="w-36"></p-select>
+      </div>
+      <div class="flex flex-col">
+        <label class="text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Year</label>
+        <p-select [options]="years" [(ngModel)]="selectedYear" (onChange)="onPeriodChange()"
+          styleClass="w-28"></p-select>
+      </div>
+      <div class="flex flex-col flex-1 min-w-[230px]">
+        <label class="text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Search Employee</label>
+        <div class="relative w-full">
+          <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input type="text" pInputText [(ngModel)]="searchTerm"
+            placeholder="Search by name, code, dept, designation, manager..."
+            class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+        </div>
       </div>
     </div>
+
+    <!-- Primary Payroll Workflow Actions -->
+    <div class="flex flex-wrap items-center gap-2 justify-end">
+      <p-button *ngIf="canManagePayroll && !isRunLocked"
+        [label]="activeRun ? 'Recalculate Draft' : 'Generate Payroll'"
+        icon="pi pi-cog" (onClick)="generateMonthlyPayroll()" [loading]="workflowBusy"
+        styleClass="p-button-primary rounded-xl px-4 py-2 text-xs font-bold shadow-sm"></p-button>
+
+      <p-button *ngIf="canManagePayroll && activeRun && (activeRun.status === 'Draft' || activeRun.status === 'Rejected')"
+        label="Submit for Approval" icon="pi pi-send" (onClick)="submitRunForApproval()" [loading]="workflowBusy"
+        styleClass="p-button-info rounded-xl px-4 py-2 text-xs font-bold"></p-button>
+
+      <p-button *ngIf="canApprovePayroll && activeRun?.status === 'Pending Approval'"
+        label="Approve Payroll" icon="pi pi-check-circle" (onClick)="openDecisionModal('APPROVE')" [loading]="workflowBusy"
+        styleClass="p-button-success rounded-xl px-4 py-2 text-xs font-bold"></p-button>
+
+      <p-button *ngIf="canApprovePayroll && activeRun?.status === 'Pending Approval'"
+        label="Reject" icon="pi pi-times-circle" (onClick)="openDecisionModal('REJECT')" [loading]="workflowBusy"
+        styleClass="p-button-danger p-button-outlined rounded-xl px-3 py-2 text-xs font-bold"></p-button>
+
+      <p-button *ngIf="canManagePayroll && activeRun?.status === 'Approved'"
+        label="Record Payment" icon="pi pi-wallet" (onClick)="openConfirmPaymentModal()" [loading]="workflowBusy"
+        styleClass="p-button-success rounded-xl px-4 py-2 text-xs font-bold"></p-button>
+
+      <p-button *ngIf="activeRun && (activeRun.status === 'Approved' || activeRun.status === 'Paid')"
+        label="Bulk Payslips" icon="pi pi-file-pdf" (onClick)="downloadBulkPayslips()"
+        styleClass="p-button-outlined p-button-secondary rounded-xl px-3 py-2 text-xs font-bold"></p-button>
+
+      <p-button icon="pi pi-refresh" (onClick)="loadOverview()" [loading]="loading"
+        styleClass="p-button-outlined p-button-secondary rounded-xl p-button-sm" pTooltip="Refresh"></p-button>
+    </div>
   </div>
 
-  <div class="flex items-center gap-3 w-full md:w-auto justify-end">
-    <p-button label="Process All Payroll" icon="pi pi-cog" (onClick)="processAllPayroll()" [loading]="processing"
-      styleClass="p-button-primary rounded-xl px-5 py-2.5 font-bold shadow-sm"></p-button>
+  <!-- Filter Row -->
+  <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
+    <p-select [options]="departmentOptions" [(ngModel)]="selectedDepartment" styleClass="w-44 text-xs"></p-select>
+    <p-select [options]="designationOptions" [(ngModel)]="selectedDesignation" styleClass="w-44 text-xs"></p-select>
+    <p-select [options]="employmentStatusOptions" [(ngModel)]="selectedEmploymentStatus" styleClass="w-44 text-xs"></p-select>
+    <p-select [options]="salaryStatusOptions" [(ngModel)]="selectedSalaryStatus" styleClass="w-52 text-xs"></p-select>
+
+    <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 font-medium cursor-pointer ml-1">
+      <input type="checkbox" [(ngModel)]="includeInactive" (change)="loadOverview()" class="rounded border-slate-300" />
+      Show Exited / Inactive
+    </label>
+
+    <button type="button" (click)="resetFilters()"
+      class="ml-auto text-xs font-semibold text-slate-500 hover:text-primary cursor-pointer px-2 py-1 rounded-lg hover:bg-slate-100 transition">
+      <i class="pi pi-filter-slash mr-1"></i>Reset Filters
+    </button>
   </div>
 </div>
 
-<!-- Summary KPI Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl font-bold">
-      <i class="pi pi-users"></i>
+<!-- Error Banner -->
+<div *ngIf="errorMessage"
+  class="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+  <div class="flex items-center gap-3 text-rose-800 text-sm">
+    <i class="pi pi-exclamation-triangle text-lg"></i>
+    <span>{{ errorMessage }}</span>
+  </div>
+  <p-button label="Retry" icon="pi pi-refresh" (onClick)="loadOverview()"
+    styleClass="p-button-danger p-button-outlined p-button-sm"></p-button>
+</div>
+
+<!-- Locked Run Banner -->
+<div *ngIf="isRunLocked && activeRun"
+  class="mb-5 px-4 py-3 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-indigo-900">
+  <div class="flex items-center gap-2 font-medium">
+    <i class="pi pi-lock text-indigo-600"></i>
+    <span>
+      <strong>{{ activeRun.run_code }}</strong> for <strong>{{ overview?.period?.label }}</strong> is
+      <strong>{{ activeRun.status }}</strong>. Finalized payroll figures are locked to protect audit integrity.
+      <span *ngIf="activeRun.payment_reference"> • Ref: <span class="font-mono">{{ activeRun.payment_reference }}</span></span>
+    </span>
+  </div>
+  <span *ngIf="activeRun.rejection_reason" class="text-rose-700 font-semibold">Reason: {{ activeRun.rejection_reason }}</span>
+</div>
+
+<!-- 7 Dashboard KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mb-5">
+  <!-- 1. Total Employees -->
+  <div (click)="quickFilterSalaryStatus('ALL')"
+    class="kpi-card bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 cursor-pointer transition">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Employees</span>
+      <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="pi pi-users text-sm"></i></span>
     </div>
-    <div>
-      <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Employees</p>
-      <p class="text-2xl font-bold text-slate-800">{{ totalEmployees }}</p>
-    </div>
+    <p class="text-xl font-extrabold text-slate-800">{{ summary.totalEmployees }}</p>
+    <p class="text-[10px] text-slate-400 mt-0.5">Company roster</p>
   </div>
 
-  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl font-bold">
-      <i class="pi pi-wallet"></i>
+  <!-- 2. Salary Configured -->
+  <div (click)="quickFilterSalaryStatus('CONFIGURED')"
+    class="kpi-card bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs hover:border-emerald-300 cursor-pointer transition"
+    [class.ring-2]="selectedSalaryStatus === 'CONFIGURED'" [class.ring-emerald-400]="selectedSalaryStatus === 'CONFIGURED'">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Salary Configured</span>
+      <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="pi pi-check-square text-sm"></i></span>
     </div>
-    <div>
-      <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Payable (Month)</p>
-      <p class="text-2xl font-bold text-blue-700">₹{{ totalCurrentMonthPayable | number:'1.0-0' }}</p>
-    </div>
+    <p class="text-xl font-extrabold text-emerald-700">{{ summary.salaryConfigured }}</p>
+    <p class="text-[10px] text-slate-400 mt-0.5">Active structures</p>
   </div>
 
-  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl font-bold">
-      <i class="pi pi-check-circle"></i>
+  <!-- 3. Salary Not Configured -->
+  <div (click)="quickFilterSalaryStatus('NOT_CONFIGURED')"
+    class="kpi-card bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs hover:border-amber-300 cursor-pointer transition"
+    [class.ring-2]="selectedSalaryStatus === 'NOT_CONFIGURED'" [class.ring-amber-400]="selectedSalaryStatus === 'NOT_CONFIGURED'">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Not Configured</span>
+      <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="pi pi-exclamation-triangle text-sm"></i></span>
     </div>
-    <div>
-      <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Paid Amount</p>
-      <p class="text-2xl font-bold text-emerald-700">₹{{ totalCurrentMonthPaid | number:'1.0-0' }}</p>
-    </div>
+    <p class="text-xl font-extrabold text-amber-700">{{ summary.salaryNotConfigured }}</p>
+    <p class="text-[10px] text-slate-500 mt-0.5">
+      <span *ngIf="summary.salaryPendingSetup > 0" class="text-amber-600 font-semibold">{{ summary.salaryPendingSetup }} from onboarding</span>
+      <span *ngIf="summary.salaryPendingSetup === 0">Action required</span>
+    </p>
   </div>
 
-  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl font-bold">
-      <i class="pi pi-exclamation-circle"></i>
+  <!-- 4. Total Monthly Salary -->
+  <div class="kpi-card bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Monthly Salary</span>
+      <span class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center"><i class="pi pi-briefcase text-sm"></i></span>
     </div>
-    <div>
-      <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Pending Amount</p>
-      <p class="text-2xl font-bold text-rose-700">₹{{ totalCurrentMonthPending | number:'1.0-0' }}</p>
+    <p class="text-lg font-extrabold text-slate-800 truncate" [title]="currencySymbol + (summary.totalMonthlySalary | number:'1.2-2')">
+      {{ currencySymbol }}{{ summary.totalMonthlySalary | number:'1.0-0' }}
+    </p>
+    <p class="text-[10px] text-slate-400 mt-0.5">Configured gross/mo</p>
+  </div>
+
+  <!-- 5. Total Payable Amount -->
+  <div class="kpi-card bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Payable</span>
+      <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="pi pi-wallet text-sm"></i></span>
     </div>
+    <p class="text-lg font-extrabold text-blue-700 truncate" [title]="currencySymbol + (summary.totalPayableAmount | number:'1.2-2')">
+      {{ currencySymbol }}{{ summary.totalPayableAmount | number:'1.0-0' }}
+    </p>
+    <p class="text-[10px] text-slate-400 mt-0.5">{{ overview?.period?.label || 'Current Month' }}</p>
+  </div>
+
+  <!-- 6. Total Paid Amount -->
+  <div class="kpi-card bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Paid</span>
+      <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="pi pi-check-circle text-sm"></i></span>
+    </div>
+    <p class="text-lg font-extrabold text-emerald-700 truncate">
+      {{ currencySymbol }}{{ summary.totalPaidAmount | number:'1.0-0' }}
+    </p>
+    <p class="text-[10px] text-slate-400 mt-0.5">Disbursed amount</p>
+  </div>
+
+  <!-- 7. Total Pending Amount -->
+  <div class="kpi-card bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Pending</span>
+      <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="pi pi-clock text-sm"></i></span>
+    </div>
+    <p class="text-lg font-extrabold text-rose-700 truncate">
+      {{ currencySymbol }}{{ summary.totalPendingAmount | number:'1.0-0' }}
+    </p>
+    <p class="text-[10px] text-slate-400 mt-0.5">Balance to pay</p>
   </div>
 </div>
 
-<!-- Employees Salary Preparation Table -->
+<!-- Employee Salary Preparation Master Table -->
 <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6">
-  <div
-    class="p-4 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <div class="p-4 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
       <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
-        <i class="pi pi-list text-primary"></i>
-        Monthly Employee Salary & Payment Ledger
+        <i class="pi pi-table text-primary"></i>
+        Monthly Employee Salary &amp; Payment Ledger
       </h3>
-      <p class="text-xs text-slate-500 font-medium">
-        Per-day salary auto-calculated by calendar month days.
+      <p class="text-xs text-slate-500">
+        Backend-calculated from salary structures, joining-date proration, attendance, approved leaves, holidays &amp; company payroll divisor
+        <span *ngIf="overview?.settings" class="font-semibold text-slate-600">
+          ({{ overview?.settings?.day_count_basis === 'FIXED_30' ? 'Fixed 30 Days' : (overview?.settings?.day_count_basis === 'FIXED_DAYS' ? 'Fixed ' + overview?.settings?.fixed_divisor_days + ' Days' : (overview?.settings?.day_count_basis === 'WORKING_DAYS' ? 'Working Days' : 'Calendar Days')) }})
+        </span>.
       </p>
     </div>
     <div class="flex items-center gap-2 shrink-0">
-      <p-button label="Download Table PDF" icon="pi pi-file-pdf" (onClick)="exportFullSalaryReportPDF()"
+      <p-button label="Export Ledger PDF" icon="pi pi-file-pdf" (onClick)="exportSalaryPreparationPdf()"
         styleClass="p-button-outlined p-button-secondary p-button-sm rounded-xl font-bold text-xs"></p-button>
     </div>
   </div>
 
-  <div *ngIf="loading" class="flex justify-center py-16">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="flex flex-col items-center justify-center py-16 gap-3">
     <i class="pi pi-spin pi-spinner text-3xl text-primary"></i>
+    <p class="text-xs text-slate-500 font-medium">Calculating company payroll, attendance &amp; leave proration...</p>
   </div>
 
-  <div class="overflow-x-auto w-full">
-    <p-table #dt *ngIf="!loading" [value]="employees" [paginator]="true" [rows]="10"
+  <!-- Data Table -->
+  <div class="overflow-x-auto w-full" *ngIf="!loading">
+    <p-table #dt [value]="filteredEmployees" [paginator]="true" [rows]="10"
       [rowsPerPageOptions]="[10, 25, 50, 100]" [showCurrentPageReport]="true"
-      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} records"
-      [globalFilterFields]="['first_name', 'last_name', 'emp_code', 'company_name']"
-      styleClass="p-datatable-sm p-datatable-striped" [tableStyle]="{ 'min-width': '1200px' }">
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} employees"
+      styleClass="p-datatable-sm p-datatable-striped salary-prep-table"
+      [tableStyle]="{ 'min-width': '2250px' }">
 
       <ng-template pTemplate="header">
-        <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-          <th class="w-48 py-3 px-3 font-bold text-left">Employee</th>
-          <th class="w-20 py-3 px-2 font-bold text-center">Month</th>
-          <th class="w-36 py-3 px-3 font-bold text-left">Monthly Salary</th>
-          <th class="w-20 py-3 px-2 font-bold text-center">Total Days</th>
-          <th class="w-20 py-3 px-2 font-bold text-center">Paid Days</th>
-          <th class="w-28 py-3 px-3 font-bold text-right">Per Day Rate</th>
-          <th class="w-32 py-3 px-3 font-bold text-right">Payable Salary</th>
-          <th class="w-28 py-3 px-3 font-bold text-right text-emerald-700">Paid</th>
-          <th class="w-28 py-3 px-3 font-bold text-right text-rose-700">Pending</th>
-          <th class="w-28 py-3 px-3 font-bold text-center">Status</th>
-          <th class="w-36 py-3 px-3 font-bold text-center">Actions</th>
+        <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+          <th pSortableColumn="full_name" class="min-w-[210px] py-3 px-3 font-bold text-left">Employee <p-sortIcon field="full_name"></p-sortIcon></th>
+          <th pSortableColumn="employee_code" class="min-w-[115px] py-3 px-2 font-bold text-left">Code <p-sortIcon field="employee_code"></p-sortIcon></th>
+          <th pSortableColumn="department" class="min-w-[125px] py-3 px-2 font-bold text-left">Department <p-sortIcon field="department"></p-sortIcon></th>
+          <th pSortableColumn="designation" class="min-w-[130px] py-3 px-2 font-bold text-left">Designation <p-sortIcon field="designation"></p-sortIcon></th>
+          <th pSortableColumn="joining_date" class="min-w-[105px] py-3 px-2 font-bold text-center">Joining Date <p-sortIcon field="joining_date"></p-sortIcon></th>
+          <th pSortableColumn="monthly_ctc" class="min-w-[110px] py-3 px-2 font-bold text-right">Monthly CTC <p-sortIcon field="monthly_ctc"></p-sortIcon></th>
+          <th pSortableColumn="basic_salary" class="min-w-[100px] py-3 px-2 font-bold text-right">Basic <p-sortIcon field="basic_salary"></p-sortIcon></th>
+          <th pSortableColumn="hra_amount" class="min-w-[95px] py-3 px-2 font-bold text-right">HRA <p-sortIcon field="hra_amount"></p-sortIcon></th>
+          <th pSortableColumn="other_allowances" class="min-w-[110px] py-3 px-2 font-bold text-right">Other Allw. <p-sortIcon field="other_allowances"></p-sortIcon></th>
+          <th pSortableColumn="total_earnings" class="min-w-[110px] py-3 px-2 font-bold text-right">Total Earnings <p-sortIcon field="total_earnings"></p-sortIcon></th>
+          <th pSortableColumn="total_deductions" class="min-w-[110px] py-3 px-2 font-bold text-right">Deductions <p-sortIcon field="total_deductions"></p-sortIcon></th>
+          <th pSortableColumn="monthly_net_salary" class="min-w-[110px] py-3 px-2 font-bold text-right">Monthly Net <p-sortIcon field="monthly_net_salary"></p-sortIcon></th>
+          <th class="min-w-[75px] py-3 px-2 font-bold text-center">Total Days</th>
+          <th pSortableColumn="paid_days" class="min-w-[80px] py-3 px-2 font-bold text-center">Paid Days <p-sortIcon field="paid_days"></p-sortIcon></th>
+          <th pSortableColumn="lop_days" class="min-w-[80px] py-3 px-2 font-bold text-center">LOP Days <p-sortIcon field="lop_days"></p-sortIcon></th>
+          <th pSortableColumn="per_day_salary" class="min-w-[105px] py-3 px-2 font-bold text-right">Per Day <p-sortIcon field="per_day_salary"></p-sortIcon></th>
+          <th pSortableColumn="payable_salary" class="min-w-[115px] py-3 px-2 font-bold text-right text-blue-700">Payable Salary <p-sortIcon field="payable_salary"></p-sortIcon></th>
+          <th pSortableColumn="paid_amount" class="min-w-[100px] py-3 px-2 font-bold text-right text-emerald-700">Paid <p-sortIcon field="paid_amount"></p-sortIcon></th>
+          <th pSortableColumn="pending_amount" class="min-w-[105px] py-3 px-2 font-bold text-right text-rose-700">Pending <p-sortIcon field="pending_amount"></p-sortIcon></th>
+          <th pSortableColumn="payroll_status" class="min-w-[140px] py-3 px-2 font-bold text-center">Payroll Status <p-sortIcon field="payroll_status"></p-sortIcon></th>
+          <th class="min-w-[235px] py-3 px-3 font-bold text-center sticky-actions-col">Actions</th>
         </tr>
       </ng-template>
 
       <ng-template pTemplate="body" let-emp>
-        <tr class="hover:bg-slate-50 transition-colors border-b border-slate-100 text-sm">
-          <!-- Employee Info -->
-          <td class="w-48 py-3 px-3 align-middle">
+        <tr class="hover:bg-slate-50/90 transition-colors border-b border-slate-100 text-xs">
+          <!-- Employee -->
+          <td class="py-2.5 px-3">
             <div class="flex items-center gap-2.5">
-              <div
-                class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-600 text-xs shrink-0">
-                {{ emp.first_name ? emp.first_name[0] : '' }}{{ emp.last_name ? emp.last_name[0] : '' }}
+              <div class="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-[11px] shrink-0">
+                {{ getInitials(emp.full_name) }}
               </div>
-              <div class="flex flex-col min-w-0">
-                <span class="font-bold text-slate-800 hover:text-primary cursor-pointer text-xs truncate"
-                  (click)="openEmployeeDetail(emp)">
-                  {{ emp.first_name }} {{ emp.last_name }}
-                </span>
-                <div class="flex items-center gap-1 text-[11px] text-slate-500">
-                  <span class="font-mono bg-slate-100 px-1 py-0.2 rounded text-[10px]">{{ emp.emp_code || 'N/A'
-                    }}</span>
+              <div class="min-w-0">
+                <button type="button" (click)="openDetailDrawer(emp, 'overview')"
+                  class="font-bold text-slate-800 hover:text-primary text-left truncate block max-w-[160px] cursor-pointer">
+                  {{ emp.full_name }}
+                </button>
+                <div class="text-[10px] text-slate-400 truncate max-w-[160px]" *ngIf="emp.reporting_manager_name">
+                  Mgr: {{ emp.reporting_manager_name }}
                 </div>
+                <span *ngIf="emp.proration_applied && emp.proration_reason"
+                  class="inline-block mt-0.5 px-1.5 py-0.2 rounded bg-violet-50 text-violet-700 border border-violet-200 text-[9px] font-bold">
+                  {{ prorationLabel(emp.proration_reason) }}
+                </span>
               </div>
             </div>
           </td>
 
-          <!-- Month/Year -->
-          <td class="w-20 py-3 px-2 text-center font-mono text-xs font-semibold text-slate-600 align-middle">
-            {{ selectedMonth | number:'2.0-0' }}/{{ selectedYear }}
+          <!-- Employee Code -->
+          <td class="py-2.5 px-2 font-mono text-[11px] font-semibold text-slate-600">{{ emp.employee_code }}</td>
+
+          <!-- Department -->
+          <td class="py-2.5 px-2 text-slate-700 font-medium">{{ emp.department }}</td>
+
+          <!-- Designation -->
+          <td class="py-2.5 px-2 text-slate-600">{{ emp.designation }}</td>
+
+          <!-- Joining Date -->
+          <td class="py-2.5 px-2 text-center font-mono text-[11px] text-slate-600">
+            {{ emp.joining_date ? (emp.joining_date | date:'dd MMM yyyy') : '—' }}
           </td>
 
-          <!-- Monthly Salary Input -->
-          <td class="w-36 py-3 px-3 align-middle">
-            <div class="flex items-center gap-1">
-              <p-inputNumber [(ngModel)]="emp.base_salary" (onInput)="calculateRowSalary(emp)" mode="currency"
-                currency="INR" locale="en-IN" styleClass="w-24"
-                inputStyleClass="!py-1 !px-1.5 !text-xs !font-bold !text-blue-700 !rounded-lg"></p-inputNumber>
-              <p-button icon="pi pi-cog" (onClick)="openFixSalaryModal(emp)"
-                styleClass="p-button-xs p-button-text p-button-secondary" pTooltip="Fix Salary & Effective Date"
-                tooltipPosition="top"></p-button>
-            </div>
+          <!-- Monthly CTC -->
+          <td class="py-2.5 px-2 text-right font-semibold text-slate-700">
+            <ng-container *ngIf="emp.salary_config_status !== 'NOT_CONFIGURED'; else notSetDash">
+              {{ currencySymbol }}{{ emp.monthly_ctc | number:'1.0-0' }}
+            </ng-container>
           </td>
 
-          <!-- Total Days (Month Calendar Days) -->
-          <td class="w-20 py-3 px-2 text-center font-bold text-slate-700 text-xs align-middle">
-            {{ emp.total_days }}
+          <!-- Basic Salary -->
+          <td class="py-2.5 px-2 text-right text-slate-700">
+            <ng-container *ngIf="emp.salary_config_status !== 'NOT_CONFIGURED'; else notSetDash">
+              {{ currencySymbol }}{{ emp.basic_salary | number:'1.0-0' }}
+            </ng-container>
           </td>
 
-          <!-- Paid Days (Final Attendance) -->
-          <td class="w-20 py-3 px-2 text-center align-middle">
-            <input type="number" [(ngModel)]="emp.payable_days" (input)="calculateRowSalary(emp)" min="0"
-              [max]="emp.total_days || 31"
-              class="w-14 py-1 px-1 text-xs font-bold text-emerald-700 text-center border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 mx-auto block" />
+          <!-- HRA -->
+          <td class="py-2.5 px-2 text-right text-slate-700">
+            <ng-container *ngIf="emp.salary_config_status !== 'NOT_CONFIGURED'; else notSetDash">
+              {{ currencySymbol }}{{ emp.hra_amount | number:'1.0-0' }}
+            </ng-container>
+          </td>
+
+          <!-- Other Allowances -->
+          <td class="py-2.5 px-2 text-right text-slate-700">
+            <ng-container *ngIf="emp.salary_config_status !== 'NOT_CONFIGURED'; else notSetDash">
+              {{ currencySymbol }}{{ emp.other_allowances | number:'1.0-0' }}
+            </ng-container>
+          </td>
+
+          <!-- Total Earnings (Current Month) -->
+          <td class="py-2.5 px-2 text-right font-semibold text-slate-800">
+            {{ currencySymbol }}{{ emp.total_earnings | number:'1.2-2' }}
+          </td>
+
+          <!-- Total Deductions -->
+          <td class="py-2.5 px-2 text-right font-semibold text-rose-600">
+            {{ currencySymbol }}{{ emp.total_deductions | number:'1.2-2' }}
+          </td>
+
+          <!-- Monthly Net Salary (Configured) -->
+          <td class="py-2.5 px-2 text-right font-semibold text-slate-800">
+            <ng-container *ngIf="emp.salary_config_status !== 'NOT_CONFIGURED'; else notSetDash">
+              {{ currencySymbol }}{{ emp.monthly_net_salary | number:'1.0-0' }}
+            </ng-container>
+          </td>
+
+          <!-- Total Days -->
+          <td class="py-2.5 px-2 text-center font-semibold text-slate-600">{{ emp.total_days }}</td>
+
+          <!-- Paid Days -->
+          <td class="py-2.5 px-2 text-center font-bold text-emerald-700">{{ emp.paid_days }}</td>
+
+          <!-- LOP Days -->
+          <td class="py-2.5 px-2 text-center font-bold" [ngClass]="emp.lop_days > 0 ? 'text-rose-600' : 'text-slate-400'">
+            {{ emp.lop_days }}
           </td>
 
           <!-- Per Day Salary -->
-          <td class="w-28 py-3 px-3 text-right font-mono text-xs font-bold text-slate-600 align-middle">
-            ₹{{ emp.per_day_salary | number:'1.2-2' }}
+          <td class="py-2.5 px-2 text-right font-mono text-slate-600">
+            {{ currencySymbol }}{{ emp.per_day_salary | number:'1.2-2' }}
           </td>
 
           <!-- Payable Salary -->
-          <td class="w-32 py-3 px-3 text-right align-middle">
-            <span class="font-bold text-blue-700 text-sm">₹{{ emp.calculated_salary | number:'1.2-2' }}</span>
+          <td class="py-2.5 px-2 text-right font-extrabold text-blue-700">
+            {{ currencySymbol }}{{ emp.payable_salary | number:'1.2-2' }}
           </td>
 
           <!-- Paid Amount -->
-          <td class="w-28 py-3 px-3 text-right font-bold text-emerald-700 text-xs align-middle">
-            ₹{{ emp.paid_amount | number:'1.2-2' }}
+          <td class="py-2.5 px-2 text-right font-bold text-emerald-700">
+            {{ currencySymbol }}{{ emp.paid_amount | number:'1.2-2' }}
           </td>
 
           <!-- Pending Amount -->
-          <td class="w-28 py-3 px-3 text-right font-bold text-rose-700 text-xs align-middle">
-            ₹{{ emp.pending_amount | number:'1.2-2' }}
+          <td class="py-2.5 px-2 text-right font-bold text-rose-700">
+            {{ currencySymbol }}{{ emp.pending_amount | number:'1.2-2' }}
           </td>
 
-          <!-- Status Badge -->
-          <td class="w-28 py-3 px-3 text-center align-middle">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold inline-block" [ngClass]="{
-              'bg-emerald-100 text-emerald-800': emp.status === 'Paid',
-              'bg-sky-100 text-sky-800': emp.status === 'Partially Paid',
-              'bg-indigo-100 text-indigo-800': emp.status === 'Processed',
-              'bg-amber-100 text-amber-800': !emp.status || emp.status === 'Draft' || emp.status === 'Pending'
-            }">
-              {{ emp.status || 'Draft' }}
+          <!-- Payroll Status -->
+          <td class="py-2.5 px-2 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border inline-block whitespace-nowrap"
+              [ngClass]="statusBadgeClass(emp.payroll_status)">
+              {{ emp.payroll_status }}
             </span>
           </td>
 
           <!-- Actions -->
-          <td class="w-36 py-3 px-3 text-center align-middle">
+          <td class="py-2.5 px-2 text-center sticky-actions-col">
             <div class="flex items-center justify-center gap-1">
-              <p-button icon="pi pi-indian-rupee" (onClick)="openPaymentModal(emp)"
-                styleClass="p-button-xs p-button-success p-button-rounded" pTooltip="Record Payment"
+              <p-button icon="pi pi-eye" (onClick)="openDetailDrawer(emp, 'overview')"
+                styleClass="p-button-xs p-button-text p-button-secondary p-button-rounded"
+                pTooltip="View Salary & Attendance" tooltipPosition="top"></p-button>
+
+              <p-button *ngIf="canManagePayroll && (emp.salary_config_status === 'NOT_CONFIGURED' || emp.salary_config_status === 'PENDING_SETUP')"
+                icon="pi pi-sliders-h" (onClick)="openConfigDrawer(emp, 'CONFIGURE')"
+                styleClass="p-button-xs p-button-warning p-button-rounded"
+                [pTooltip]="emp.salary_config_status === 'PENDING_SETUP' ? 'Confirm Onboarding Salary' : 'Configure Salary'"
                 tooltipPosition="top"></p-button>
 
-              <p-button icon="pi pi-save" (onClick)="saveRowPayroll(emp)"
-                [loading]="savingRowId === (emp.id || emp.employee_id)"
-                styleClass="p-button-xs p-button-outlined p-button-primary p-button-rounded" pTooltip="Save Salary"
-                tooltipPosition="top"></p-button>
+              <p-button *ngIf="canManagePayroll && (emp.salary_config_status === 'CONFIGURED' || emp.salary_config_status === 'ON_HOLD')"
+                icon="pi pi-pencil" (onClick)="openConfigDrawer(emp, 'EDIT')"
+                styleClass="p-button-xs p-button-outlined p-button-primary p-button-rounded"
+                pTooltip="Edit Salary" tooltipPosition="top"></p-button>
 
-              <p-button icon="pi pi-user-edit" (onClick)="openEmployeeDetail(emp)"
-                styleClass="p-button-xs p-button-outlined p-button-secondary p-button-rounded"
-                pTooltip="Details & Ledger" tooltipPosition="top"></p-button>
+              <p-button *ngIf="canManagePayroll && emp.assignment_id"
+                icon="pi pi-chart-line" (onClick)="openConfigDrawer(emp, 'REVISION')"
+                styleClass="p-button-xs p-button-outlined p-button-info p-button-rounded"
+                pTooltip="Salary Revision" tooltipPosition="top"></p-button>
 
-              <p-button icon="pi pi-download" (onClick)="downloadSlipForEmployee(emp)"
-                styleClass="p-button-xs p-button-text p-button-secondary p-button-rounded" pTooltip="Download Slip"
-                tooltipPosition="top"></p-button>
+              <p-button icon="pi pi-history" (onClick)="openDetailDrawer(emp, 'history')"
+                styleClass="p-button-xs p-button-text p-button-secondary p-button-rounded"
+                pTooltip="Salary History" tooltipPosition="top"></p-button>
+
+              <p-button *ngIf="canManagePayroll && emp.assignment_id"
+                [icon]="emp.is_on_hold ? 'pi pi-play' : 'pi pi-pause'" (onClick)="openHoldModal(emp)"
+                [styleClass]="emp.is_on_hold ? 'p-button-xs p-button-success p-button-outlined p-button-rounded' : 'p-button-xs p-button-danger p-button-text p-button-rounded'"
+                [pTooltip]="emp.is_on_hold ? 'Release Salary Hold' : 'Hold Salary'" tooltipPosition="top"></p-button>
+
+              <p-button *ngIf="canManagePayroll && !isRunLocked && emp.salary_config_status !== 'NOT_CONFIGURED'"
+                icon="pi pi-plus-circle" (onClick)="openAdjustmentModal(emp)"
+                styleClass="p-button-xs p-button-text p-button-info p-button-rounded"
+                pTooltip="Adjustments / LOP" tooltipPosition="top"></p-button>
+
+              <p-button icon="pi pi-file-o" (onClick)="viewPayslip(emp.payslip_id, emp.payslip_number || emp.employee_code)"
+                [disabled]="!emp.payslip_id"
+                styleClass="p-button-xs p-button-text p-button-secondary p-button-rounded"
+                pTooltip="View Payslip" tooltipPosition="top"></p-button>
+
+              <p-button icon="pi pi-download" (onClick)="downloadPayslipPdf(emp.payslip_id, emp.payslip_number || emp.employee_code)"
+                [disabled]="!emp.payslip_id"
+                styleClass="p-button-xs p-button-text p-button-success p-button-rounded"
+                pTooltip="Download Payslip PDF" tooltipPosition="top"></p-button>
             </div>
           </td>
         </tr>
       </ng-template>
 
+      <ng-template #notSetDash>
+        <span class="text-slate-400">—</span>
+      </ng-template>
+
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="11" class="text-center py-12 text-slate-500">
-            <i class="pi pi-inbox text-4xl text-slate-300 mb-2 block"></i>
-            No employee salary records found for the selected month/year.
+          <td colspan="21" class="text-center py-12 text-slate-500">
+            <i class="pi pi-users text-4xl text-slate-300 mb-2 block"></i>
+            <p class="font-semibold text-sm text-slate-700">No employees match your current filter criteria.</p>
+            <p class="text-xs text-slate-400 mt-1">All onboarded employees of your company automatically appear here.</p>
+            <button type="button" (click)="resetFilters()"
+              class="mt-3 px-3 py-1.5 text-xs font-bold text-primary bg-primary/10 rounded-lg cursor-pointer hover:bg-primary/20">
+              Clear All Filters
+            </button>
           </td>
         </tr>
       </ng-template>
@@ -244,241 +462,687 @@
   </div>
 </div>
 
-<!-- Fix Salary Modal (With Effective Date) -->
-<p-dialog [(visible)]="displayFixSalaryModal" header="Fix Monthly Base Salary" [modal]="true"
-  [style]="{ width: '450px' }">
-  <div *ngIf="fixSalaryEmployee" class="space-y-4 pt-2">
-    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-      <div>
-        <h4 class="font-bold text-slate-800 text-sm">{{ fixSalaryEmployee.first_name }} {{ fixSalaryEmployee.last_name
-          }}</h4>
-        <p class="text-xs text-slate-500 font-mono">{{ fixSalaryEmployee.emp_code || 'N/A' }}</p>
-      </div>
-      <span class="text-xs px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded">Fixed Salary</span>
-    </div>
-
-    <div>
-      <label class="text-xs font-semibold text-slate-700 block mb-1">Monthly Salary (₹)</label>
-      <p-inputNumber [(ngModel)]="fixSalaryAmount" mode="currency" currency="INR" locale="en-IN" styleClass="w-full"
-        inputStyleClass="!py-2 !text-base !font-bold !text-blue-700"></p-inputNumber>
-    </div>
-
-    <div>
-      <label class="text-xs font-semibold text-slate-700 block mb-1">
-        Effective From Date <span class="text-red-500">*</span>
-      </label>
-      <input type="date" [(ngModel)]="fixSalaryEffectiveDate"
-        class="w-full p-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono" />
-      <p class="text-[11px] text-slate-500 mt-1">
-        New salary will only apply from this date forward; previous historical months will remain unchanged.
-      </p>
-    </div>
-
-    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-      <p-button label="Cancel" icon="pi pi-times" (onClick)="displayFixSalaryModal = false"
-        styleClass="p-button-text p-button-secondary p-button-sm"></p-button>
-      <p-button label="Save & Fix Salary" icon="pi pi-check" (onClick)="submitFixSalary()" [loading]="savingSalaryFix"
-        styleClass="p-button-primary p-button-sm rounded-xl font-bold"></p-button>
-    </div>
-  </div>
-</p-dialog>
-
-<!-- Record Payment Modal -->
-<p-dialog [(visible)]="displayPaymentModal" header="Record Salary Payment" [modal]="true" [style]="{ width: '480px' }">
-  <div *ngIf="paymentEmployee" class="space-y-4 pt-2">
-    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-      <div>
-        <h4 class="font-bold text-slate-800 text-sm">{{ paymentEmployee.first_name }} {{ paymentEmployee.last_name }}
-        </h4>
-        <p class="text-xs text-slate-500 font-mono">{{ paymentEmployee.emp_code || 'N/A' }}</p>
-      </div>
-      <div class="text-right">
-        <p class="text-[10px] text-slate-400 uppercase font-bold">Pending Amount</p>
-        <p class="text-base font-black text-rose-600">₹{{ paymentEmployee.pending_amount | number:'1.2-2' }}</p>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-3">
-      <div>
-        <label class="text-xs font-semibold text-slate-700 block mb-1">Payment Amount (₹)</label>
-        <p-inputNumber [(ngModel)]="paymentAmount" mode="currency" currency="INR" locale="en-IN" styleClass="w-full"
-          inputStyleClass="!py-2 !text-sm !font-bold !text-emerald-700"></p-inputNumber>
-      </div>
-
-      <div>
-        <label class="text-xs font-semibold text-slate-700 block mb-1">Payment Mode</label>
-        <p-select [options]="paymentModeOptions" [(ngModel)]="paymentMode" styleClass="w-full text-sm"></p-select>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-3">
-      <div>
-        <label class="text-xs font-semibold text-slate-700 block mb-1">Reference / UTR No.</label>
-        <input type="text" pInputText [(ngModel)]="paymentRef" placeholder="e.g. UTR12345678"
-          class="w-full p-2 text-sm border border-slate-300 rounded-lg" />
-      </div>
-
-      <div>
-        <label class="text-xs font-semibold text-slate-700 block mb-1">Payment Date</label>
-        <input type="date" [(ngModel)]="paymentDate"
-          class="w-full p-2 text-sm border border-slate-300 rounded-lg font-mono" />
-      </div>
-    </div>
-
-    <div>
-      <label class="text-xs font-semibold text-slate-700 block mb-1">Notes / Remarks</label>
-      <input type="text" pInputText [(ngModel)]="paymentNotes" placeholder="e.g. August salary bank transfer"
-        class="w-full p-2 text-sm border border-slate-300 rounded-lg" />
-    </div>
-
-    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-      <p-button label="Cancel" icon="pi pi-times" (onClick)="displayPaymentModal = false"
-        styleClass="p-button-text p-button-secondary p-button-sm"></p-button>
-      <p-button label="Submit Payment" icon="pi pi-check-circle" (onClick)="submitRecordPayment()"
-        [loading]="recordingPayment" styleClass="p-button-success p-button-sm rounded-xl font-bold"></p-button>
-    </div>
-  </div>
-</p-dialog>
-
-<!-- Employee Detail Drawer -->
-<p-drawer [(visible)]="displayDrawer" position="right" styleClass="!w-full md:!w-[680px]">
+<!-- ====================================================================== -->
+<!-- SALARY CONFIGURATION & REVISION DRAWER                                 -->
+<!-- ====================================================================== -->
+<p-drawer [(visible)]="showConfigDrawer" position="right" styleClass="!w-full lg:!w-[720px]">
   <ng-template pTemplate="header">
-    <div class="flex items-center gap-3" *ngIf="selectedEmployee">
-      <div class="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm">
-        {{ selectedEmployee.first_name ? selectedEmployee.first_name[0] : '' }}{{ selectedEmployee.last_name ?
-        selectedEmployee.last_name[0] : '' }}
+    <div *ngIf="configEmployee" class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary font-bold flex items-center justify-center text-sm">
+        {{ getInitials(configEmployee.full_name) }}
       </div>
       <div>
-        <h3 class="font-bold text-slate-800 text-lg leading-tight">
-          {{ selectedEmployee.first_name }} {{ selectedEmployee.last_name }}
+        <h3 class="font-bold text-slate-800 text-base leading-tight">
+          {{ configMode === 'REVISION' ? 'Salary Revision' : (configMode === 'EDIT' ? 'Edit Salary Configuration' : 'Configure Employee Salary') }}
         </h3>
-        <p class="text-xs text-slate-500 font-mono">{{ selectedEmployee.emp_code || 'N/A' }}</p>
+        <p class="text-xs text-slate-500">
+          {{ configEmployee.full_name }} • <span class="font-mono">{{ configEmployee.employee_code }}</span> • {{ configEmployee.department }}
+        </p>
       </div>
     </div>
   </ng-template>
 
-  <div *ngIf="selectedEmployee" class="space-y-6 pt-2">
-    <!-- Single Employee Salary Calculation Card -->
-    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <span class="text-sm font-bold text-slate-700">Salary & Per-Day Rate Summary</span>
-        <span class="px-2.5 py-0.5 text-xs font-bold rounded-md"
-          [ngClass]="selectedEmployee.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
-          {{ selectedEmployee.status || 'Draft' }}
-        </span>
+  <form *ngIf="configEmployee" [formGroup]="salaryConfigForm" (ngSubmit)="saveSalaryConfiguration()" class="space-y-5 pt-2">
+    <!-- Onboarding Context Banner -->
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div>
+        <span class="text-slate-500">Designation:</span> <strong class="text-slate-800">{{ configEmployee.designation }}</strong>
+        <span class="mx-2 text-slate-300">|</span>
+        <span class="text-slate-500">Joined:</span> <strong class="text-slate-800">{{ configEmployee.joining_date ? (configEmployee.joining_date | date:'dd MMM yyyy') : 'Not set' }}</strong>
+      </div>
+      <span *ngIf="configEmployee.onboarding_offered_ctc > 0"
+        class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-bold">
+        Onboarding Offer CTC: {{ currencySymbol }}{{ configEmployee.onboarding_offered_ctc | number:'1.0-0' }}/yr
+      </span>
+    </div>
+
+    <!-- Entry Mode Switcher (Monthly -> Annual vs Annual -> Monthly) -->
+    <div class="flex items-center justify-between gap-2 bg-slate-100 p-1 rounded-xl">
+      <button type="button" (click)="setEntryMode('MONTHLY')"
+        class="flex-1 py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer"
+        [ngClass]="entryMode === 'MONTHLY' ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'">
+        1. Monthly Salary &rarr; Annual CTC
+      </button>
+      <button type="button" (click)="setEntryMode('ANNUAL')"
+        class="flex-1 py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer"
+        [ngClass]="entryMode === 'ANNUAL' ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'">
+        2. Annual CTC &rarr; Monthly Salary
+      </button>
+    </div>
+
+    <!-- Primary Structure & CTC Inputs -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <label class="text-xs font-semibold text-slate-700 block mb-1">Salary Structure Template</label>
+        <p-select [options]="structureOptions" formControlName="structure_id" (onChange)="requestLiveBreakupPreview()"
+          styleClass="w-full" placeholder="Select salary structure"></p-select>
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="text-xs font-semibold text-slate-600 block mb-1">Calendar Month Days</label>
-          <div class="px-3 py-2 bg-white rounded-lg border border-slate-200 font-bold text-slate-700 text-sm">
-            {{ workingDays }} Days
-          </div>
-        </div>
-
-        <div>
-          <label class="text-xs font-semibold text-slate-600 block mb-1">Payable Days</label>
-          <p-inputNumber [(ngModel)]="payableDays" (onInput)="calculateSalary()" [min]="0" [max]="31"
-            styleClass="w-full" inputStyleClass="!py-1.5 !text-sm !font-bold !text-emerald-700"></p-inputNumber>
-        </div>
-
-        <div>
-          <label class="text-xs font-semibold text-slate-600 block mb-1">Base Salary (₹)</label>
-          <p-inputNumber [(ngModel)]="baseSalary" (onInput)="onBaseSalaryChange()" mode="currency" currency="INR"
-            locale="en-IN" styleClass="w-full"
-            inputStyleClass="!py-1.5 !text-sm !font-bold !text-blue-700"></p-inputNumber>
-        </div>
-
-        <div>
-          <label class="text-xs font-semibold text-slate-600 block mb-1">Calculated Net Salary</label>
-          <div
-            class="px-3 py-2 bg-emerald-50 rounded-lg border border-emerald-200 font-black text-emerald-700 text-base">
-            ₹{{ calculatedSalary | number:'1.2-2' }}
-          </div>
-        </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-700 block mb-1">
+          Monthly CTC / Salary ({{ currencySymbol }})
+          <span *ngIf="entryMode === 'MONTHLY'" class="text-primary font-bold ml-1">(Primary)</span>
+        </label>
+        <p-inputNumber formControlName="monthly_salary" (onInput)="onMonthlySalaryInput()" [min]="0"
+          [minFractionDigits]="0" [maxFractionDigits]="2" styleClass="w-full"
+          inputStyleClass="!py-2 !text-sm !font-bold !text-blue-700"></p-inputNumber>
       </div>
 
-      <!-- Quick Summary Chips -->
-      <div class="flex flex-wrap gap-1.5 pt-2" *ngIf="payrollSummary">
-        <span class="text-xs px-2 py-1 bg-green-50 text-green-700 rounded border border-green-200 font-medium">
-          P: {{ payrollSummary['Present'] || 0 }}
-        </span>
-        <span class="text-xs px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 font-medium">
-          A: {{ payrollSummary['Absent'] || 0 }}
-        </span>
-        <span class="text-xs px-2 py-1 bg-blue-50 text-blue-700 rounded border border-blue-200 font-medium">
-          L: {{ payrollSummary['Leave'] || 0 }}
-        </span>
-        <span class="text-xs px-2 py-1 bg-amber-50 text-amber-700 rounded border border-amber-200 font-medium">
-          HD: {{ payrollSummary['Half Day'] || 0 }}
-        </span>
-        <span class="text-xs px-2 py-1 bg-slate-100 text-slate-700 rounded border border-slate-300 font-medium">
-          WO: {{ payrollSummary['Weekly Off'] || 0 }}
-        </span>
-      </div>
-
-      <div class="flex items-center justify-end gap-3 pt-2">
-        <p-button label="Download PDF Slip" icon="pi pi-download" (onClick)="downloadSlip()"
-          styleClass="p-button-outlined p-button-secondary rounded-xl text-xs font-bold px-4 py-2"></p-button>
-
-        <p-button label="Save Payroll" icon="pi pi-save" (onClick)="submitCustomPayroll()" [loading]="saving"
-          styleClass="p-button-success rounded-xl text-xs font-bold px-4 py-2"></p-button>
+      <div>
+        <label class="text-xs font-semibold text-slate-700 block mb-1">
+          Annual CTC ({{ currencySymbol }})
+          <span *ngIf="entryMode === 'ANNUAL'" class="text-primary font-bold ml-1">(Primary)</span>
+        </label>
+        <p-inputNumber formControlName="annual_ctc" (onInput)="onAnnualCtcInput()" [min]="0"
+          [minFractionDigits]="0" [maxFractionDigits]="2" styleClass="w-full"
+          inputStyleClass="!py-2 !text-sm !font-bold !text-indigo-700"></p-inputNumber>
       </div>
     </div>
 
-    <!-- Payroll Ledger History -->
-    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-      <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-          <i class="pi pi-history text-slate-400"></i>
-          Payroll Ledger History
+    <!-- Custom Component Breakdown Toggle -->
+    <div class="border border-slate-200 rounded-xl p-3.5 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-800">Custom Component Amounts (Optional)</p>
+          <p class="text-[11px] text-slate-500">Enable to override template Basic, HRA, Conveyance, Special Allowance, Bonus &amp; Deductions.</p>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-primary cursor-pointer">
+          <input type="checkbox" [checked]="useCustomComponents" (change)="toggleCustomComponents($any($event.target).checked)" />
+          Customize
+        </label>
+      </div>
+
+      <div *ngIf="useCustomComponents" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Basic Salary</label>
+          <p-inputNumber formControlName="basic_salary" (onInput)="requestLiveBreakupPreview()" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">HRA</label>
+          <p-inputNumber formControlName="hra_amount" (onInput)="requestLiveBreakupPreview()" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Conveyance</label>
+          <p-inputNumber formControlName="conveyance_amount" (onInput)="requestLiveBreakupPreview()" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Special Allowance</label>
+          <p-inputNumber formControlName="special_allowance" (onInput)="requestLiveBreakupPreview()" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Other Earnings</label>
+          <p-inputNumber formControlName="other_earnings" (onInput)="requestLiveBreakupPreview()" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Bonus</label>
+          <p-inputNumber formControlName="bonus_amount" (onInput)="requestLiveBreakupPreview()" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Variable Pay</label>
+          <p-inputNumber formControlName="variable_pay" (onInput)="requestLiveBreakupPreview()" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Employee Deductions</label>
+          <p-inputNumber formControlName="employee_deductions" (onInput)="requestLiveBreakupPreview()" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+      </div>
+    </div>
+
+    <!-- Country-Specific Statutory Policy Controls -->
+    <div *ngIf="isIndiaCompany" class="border border-slate-200 rounded-xl p-3.5 space-y-3 bg-slate-50/60">
+      <p class="text-xs font-bold text-slate-800">India Statutory Applicability (Policy-Driven)</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Income Tax (TDS) Regime</label>
+          <p-select [options]="taxRegimeOptions" formControlName="tax_regime" (onChange)="requestLiveBreakupPreview()" styleClass="w-full text-xs"></p-select>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 pt-4">
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" formControlName="pf_opted" (change)="requestLiveBreakupPreview()" /> PF Opted
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" formControlName="esi_applicable" (change)="requestLiveBreakupPreview()" /> ESI
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" formControlName="pt_applicable" (change)="requestLiveBreakupPreview()" /> Prof. Tax
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="!isIndiaCompany" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+      <i class="pi pi-shield"></i>
+      <span><strong>{{ countryCode }} Payroll Policy Active:</strong> Company country statutory rules apply (Indian PF/ESI/PT/TDS are automatically excluded).</span>
+    </div>
+
+    <!-- Effective Date, Revision Type & Reason -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="text-xs font-semibold text-slate-700 block mb-1">Effective From Date <span class="text-rose-500">*</span></label>
+        <input type="date" formControlName="effective_from"
+          class="w-full p-2 text-sm border border-slate-300 rounded-lg font-mono focus:outline-none focus:border-primary" />
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-700 block mb-1">Revision Type</label>
+        <p-select [options]="revisionTypeOptions" formControlName="revision_type" styleClass="w-full text-xs"></p-select>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="text-xs font-semibold text-slate-700 block mb-1">
+          Reason / Audit Remarks <span *ngIf="configMode === 'REVISION'" class="text-rose-500">*</span>
+        </label>
+        <input type="text" pInputText formControlName="reason" placeholder="e.g. Initial onboarding confirmation or FY appraisal increment"
+          class="w-full p-2 text-sm border border-slate-300 rounded-lg" />
+      </div>
+    </div>
+
+    <!-- Live Backend Salary Breakup Preview -->
+    <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 class="text-xs font-extrabold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
+          <i class="pi pi-calculator"></i> Live Server-Calculated Salary Breakup
         </h4>
-        <span class="text-xs font-semibold text-indigo-600">
-          Disbursed: ₹{{ ledgerStats.totalDisbursed | number:'1.0-0' }}
+        <span *ngIf="previewingBreakup" class="text-[11px] text-indigo-600 font-semibold">
+          <i class="pi pi-spin pi-spinner mr-1"></i>Calculating...
         </span>
       </div>
 
-      <div *ngIf="ledgerLoading" class="flex justify-center p-6">
-        <i class="pi pi-spin pi-spinner text-lg text-primary"></i>
+      <div *ngIf="previewBreakup" class="space-y-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <p class="text-[10px] text-slate-400 font-bold uppercase">Monthly CTC</p>
+            <p class="text-sm font-extrabold text-slate-800">{{ currencySymbol }}{{ previewBreakup.monthly_ctc | number:'1.0-0' }}</p>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <p class="text-[10px] text-slate-400 font-bold uppercase">Monthly Gross</p>
+            <p class="text-sm font-extrabold text-blue-700">{{ currencySymbol }}{{ previewBreakup.monthly_gross | number:'1.0-0' }}</p>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <p class="text-[10px] text-slate-400 font-bold uppercase">Deductions</p>
+            <p class="text-sm font-extrabold text-rose-600">{{ currencySymbol }}{{ previewBreakup.total_deductions | number:'1.0-0' }}</p>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
+            <p class="text-[10px] text-emerald-600 font-bold uppercase">Est. Take-Home</p>
+            <p class="text-sm font-extrabold text-emerald-800">{{ currencySymbol }}{{ previewBreakup.estimated_net_salary | number:'1.0-0' }}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <!-- Earnings -->
+          <div class="bg-white rounded-xl border border-slate-200 p-3">
+            <p class="font-bold text-slate-700 border-b border-slate-100 pb-1.5 mb-2">Monthly Earnings</p>
+            <div *ngFor="let e of previewBreakup.earnings" class="flex justify-between py-1 border-b border-slate-50 last:border-0">
+              <span class="text-slate-600">{{ e.name }}</span>
+              <span class="font-bold text-slate-800">{{ currencySymbol }}{{ e.monthly_amount | number:'1.2-2' }}</span>
+            </div>
+          </div>
+          <!-- Deductions & Employer Contributions -->
+          <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2.5">
+            <div>
+              <p class="font-bold text-rose-700 border-b border-slate-100 pb-1.5 mb-2">Employee Deductions</p>
+              <div *ngFor="let d of previewBreakup.deductions" class="flex justify-between py-1 border-b border-slate-50 last:border-0">
+                <span class="text-slate-600">{{ d.name }}</span>
+                <span class="font-bold text-rose-600">{{ currencySymbol }}{{ d.monthly_amount | number:'1.2-2' }}</span>
+              </div>
+              <p *ngIf="!previewBreakup.deductions.length" class="text-[11px] text-slate-400">No employee deductions applicable.</p>
+            </div>
+            <div class="pt-1 border-t border-slate-100">
+              <p class="font-bold text-indigo-700 pb-1">Employer Contributions (Separate from Gross)</p>
+              <div *ngFor="let c of previewBreakup.contributions" class="flex justify-between py-0.5">
+                <span class="text-slate-600">{{ c.name }}</span>
+                <span class="font-bold text-indigo-700">{{ currencySymbol }}{{ c.monthly_amount | number:'1.2-2' }}</span>
+              </div>
+              <p *ngIf="!previewBreakup.contributions.length" class="text-[11px] text-slate-400">None configured.</p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <p-table *ngIf="!ledgerLoading" [value]="ledgerHistory" styleClass="p-datatable-sm p-datatable-striped"
-        [paginator]="true" [rows]="5">
+      <p *ngIf="!previewBreakup && !previewingBreakup" class="text-xs text-slate-500 text-center py-3">
+        Enter a Monthly Salary or Annual CTC to preview exact server-calculated components.
+      </p>
+    </div>
+
+    <!-- Drawer Footer Buttons -->
+    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+      <p-button type="button" label="Cancel" icon="pi pi-times" (onClick)="showConfigDrawer = false"
+        styleClass="p-button-text p-button-secondary p-button-sm"></p-button>
+      <p-button type="submit" [label]="configMode === 'REVISION' ? 'Save Salary Revision' : 'Save Salary Configuration'"
+        icon="pi pi-check" [loading]="savingConfig"
+        styleClass="p-button-primary rounded-xl px-5 py-2 text-xs font-bold"></p-button>
+    </div>
+  </form>
+</p-drawer>
+
+<!-- ====================================================================== -->
+<!-- EMPLOYEE DETAIL, ATTENDANCE & SALARY HISTORY DRAWER                    -->
+<!-- ====================================================================== -->
+<p-drawer [(visible)]="showDetailDrawer" position="right" styleClass="!w-full lg:!w-[740px]">
+  <ng-template pTemplate="header">
+    <div *ngIf="detailEmployee" class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-sm">
+        {{ getInitials(detailEmployee.full_name) }}
+      </div>
+      <div>
+        <h3 class="font-bold text-slate-800 text-base leading-tight">{{ detailEmployee.full_name }}</h3>
+        <p class="text-xs text-slate-500 font-mono">
+          {{ detailEmployee.employee_code }} • {{ detailEmployee.department }} • {{ detailEmployee.designation }}
+        </p>
+      </div>
+    </div>
+  </ng-template>
+
+  <div *ngIf="detailLoading" class="flex justify-center py-16">
+    <i class="pi pi-spin pi-spinner text-2xl text-primary"></i>
+  </div>
+
+  <div *ngIf="!detailLoading && employeeDetail" class="space-y-4 pt-1">
+    <!-- Tab Switcher -->
+    <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <button type="button" (click)="detailTab = 'overview'"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition"
+        [ngClass]="detailTab === 'overview' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100'">
+        Overview &amp; Breakup
+      </button>
+      <button type="button" (click)="detailTab = 'attendance'"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition"
+        [ngClass]="detailTab === 'attendance' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100'">
+        Attendance &amp; Leaves
+      </button>
+      <button type="button" (click)="detailTab = 'history'"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition"
+        [ngClass]="detailTab === 'history' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100'">
+        Salary History ({{ employeeDetail.salaryHistory.length }}) &amp; Payslips ({{ employeeDetail.payslips.length }})
+      </button>
+    </div>
+
+    <!-- TAB 1: Overview & Breakup -->
+    <div *ngIf="detailTab === 'overview'" class="space-y-4">
+      <!-- Employee Profile & Masked Bank Metadata -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 rounded-xl p-3.5 border border-slate-200 text-xs">
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Joining Date</p>
+          <p class="font-bold text-slate-800">{{ employeeDetail.employee.joining_date ? (employeeDetail.employee.joining_date | date:'dd MMM yyyy') : 'Not set' }}</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Reporting Manager</p>
+          <p class="font-bold text-slate-800">{{ employeeDetail.employee.reporting_manager_name || 'Unassigned' }}</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Salary Structure</p>
+          <p class="font-bold text-slate-800">{{ employeeDetail.employee.structure_name || 'Not Assigned' }}</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Bank Account (Masked)</p>
+          <p class="font-mono font-semibold text-slate-700">{{ employeeDetail.employee.bank.maskedAccountNumber || 'Missing' }}</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase">IFSC / Bank</p>
+          <p class="font-semibold text-slate-700">{{ employeeDetail.employee.bank.bankName || '—' }} {{ employeeDetail.employee.bank.ifscCode ? '(' + employeeDetail.employee.bank.ifscCode + ')' : '' }}</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase">PAN (Masked)</p>
+          <p class="font-mono font-semibold text-slate-700">{{ employeeDetail.employee.bank.maskedPan || '—' }}</p>
+        </div>
+      </div>
+
+      <!-- Key Monthly Figures -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-3 rounded-xl border border-slate-200 bg-white">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Monthly Gross</p>
+          <p class="text-base font-extrabold text-slate-800">{{ currencySymbol }}{{ employeeDetail.employee.total_earnings | number:'1.2-2' }}</p>
+        </div>
+        <div class="p-3 rounded-xl border border-slate-200 bg-white">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Deductions</p>
+          <p class="text-base font-extrabold text-rose-600">{{ currencySymbol }}{{ employeeDetail.employee.total_deductions | number:'1.2-2' }}</p>
+        </div>
+        <div class="p-3 rounded-xl border border-slate-200 bg-white">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Per Day / LOP Ded.</p>
+          <p class="text-sm font-bold text-slate-700">{{ currencySymbol }}{{ employeeDetail.employee.per_day_salary | number:'1.2-2' }} / -{{ currencySymbol }}{{ employeeDetail.employee.lop_deduction | number:'1.0-0' }}</p>
+        </div>
+        <div class="p-3 rounded-xl border border-blue-200 bg-blue-50">
+          <p class="text-[10px] font-bold text-blue-600 uppercase">Payable Salary</p>
+          <p class="text-base font-extrabold text-blue-800">{{ currencySymbol }}{{ employeeDetail.employee.payable_salary | number:'1.2-2' }}</p>
+        </div>
+      </div>
+
+      <!-- Earnings & Deductions Breakup -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div class="border border-slate-200 rounded-xl p-3.5">
+          <h4 class="font-bold text-slate-800 mb-2 pb-1.5 border-b border-slate-100">Earnings Breakdown</h4>
+          <div *ngFor="let e of employeeDetail.employee.earnings" class="flex justify-between py-1 border-b border-slate-50 last:border-0">
+            <span class="text-slate-600">{{ e.component_name || e.name }}</span>
+            <span class="font-bold text-slate-800">{{ currencySymbol }}{{ (e.amount ?? e.monthly_amount) | number:'1.2-2' }}</span>
+          </div>
+          <p *ngIf="!employeeDetail.employee.earnings?.length" class="text-slate-400 py-2">Salary not configured yet.</p>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl p-3.5 space-y-3">
+          <div>
+            <h4 class="font-bold text-rose-700 mb-2 pb-1.5 border-b border-slate-100">Deductions Breakdown</h4>
+            <div *ngFor="let d of employeeDetail.employee.deductions" class="flex justify-between py-1 border-b border-slate-50 last:border-0">
+              <span class="text-slate-600">{{ d.component_name || d.name }}</span>
+              <span class="font-bold text-rose-600">{{ currencySymbol }}{{ (d.amount ?? d.monthly_amount) | number:'1.2-2' }}</span>
+            </div>
+            <p *ngIf="!employeeDetail.employee.deductions?.length" class="text-slate-400 py-1">No deductions.</p>
+          </div>
+          <div class="pt-2 border-t border-slate-100">
+            <h4 class="font-bold text-indigo-700 mb-1.5">Employer Contributions</h4>
+            <div *ngFor="let c of employeeDetail.employee.contributions" class="flex justify-between py-0.5">
+              <span class="text-slate-600">{{ c.component_name || c.name }}</span>
+              <span class="font-bold text-indigo-700">{{ currencySymbol }}{{ (c.amount ?? c.monthly_amount) | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Attendance & Leaves -->
+    <div *ngIf="detailTab === 'attendance'" class="space-y-4">
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-xs">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[10px] text-slate-400 font-bold uppercase">Calendar</p>
+          <p class="text-base font-extrabold text-slate-800">{{ employeeDetail.employee.total_days }}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+          <p class="text-[10px] text-emerald-600 font-bold uppercase">Present</p>
+          <p class="text-base font-extrabold text-emerald-700">{{ employeeDetail.employee.attendance['present_days'] || 0 }}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
+          <p class="text-[10px] text-blue-600 font-bold uppercase">Paid Leaves</p>
+          <p class="text-base font-extrabold text-blue-700">{{ employeeDetail.employee.attendance['paid_leave_days'] || 0 }}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
+          <p class="text-[10px] text-sky-600 font-bold uppercase">Holidays/WO</p>
+          <p class="text-base font-extrabold text-sky-700">{{ (employeeDetail.employee.attendance['holiday_days'] || 0) + (employeeDetail.employee.attendance['weekly_off_days'] || 0) }}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+          <p class="text-[10px] text-rose-600 font-bold uppercase">LOP Days</p>
+          <p class="text-base font-extrabold text-rose-700">{{ employeeDetail.employee.lop_days }}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+          <p class="text-[10px] text-indigo-600 font-bold uppercase">Paid Days</p>
+          <p class="text-base font-extrabold text-indigo-700">{{ employeeDetail.employee.paid_days }}</p>
+        </div>
+      </div>
+
+      <p-table [value]="employeeDetail.attendanceDetails" [paginator]="true" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
         <ng-template pTemplate="header">
-          <tr class="text-xs text-slate-500 uppercase">
-            <th class="py-2 px-3 font-semibold">Period</th>
-            <th class="py-2 px-3 font-semibold text-right">Base</th>
-            <th class="py-2 px-3 font-semibold text-right">Net</th>
-            <th class="py-2 px-3 font-semibold text-right">Paid</th>
-            <th class="py-2 px-3 font-semibold text-center">Status</th>
-            <th class="py-2 px-3 font-semibold text-center w-12">Action</th>
+          <tr class="text-[11px] uppercase text-slate-500">
+            <th class="py-2 px-3">Date</th>
+            <th class="py-2 px-3">Day</th>
+            <th class="py-2 px-3">Status</th>
+            <th class="py-2 px-3">Remarks</th>
           </tr>
         </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr class="text-xs border-b border-slate-100">
-            <td class="py-2 px-3 font-medium text-slate-700">{{ row.month }}/{{ row.year }}</td>
-            <td class="py-2 px-3 text-right text-slate-500">₹{{ row.base_salary | number:'1.0-0' }}</td>
-            <td class="py-2 px-3 text-right font-bold text-blue-700">₹{{ row.calculated_salary | number:'1.0-0' }}</td>
-            <td class="py-2 px-3 text-right font-bold text-emerald-700">₹{{ row.paid_amount || 0 | number:'1.0-0' }}
-            </td>
-            <td class="py-2 px-3 text-center">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                [ngClass]="row.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
-                {{ row.status }}
-              </span>
-            </td>
-            <td class="py-2 px-3 text-center">
-              <p-button icon="pi pi-download" (onClick)="downloadSlip(row)"
-                styleClass="p-button-rounded p-button-text p-button-sm p-button-secondary"></p-button>
-            </td>
+        <ng-template pTemplate="body" let-d>
+          <tr class="text-xs">
+            <td class="py-1.5 px-3 font-mono">{{ d.date | date:'dd MMM yyyy' }}</td>
+            <td class="py-1.5 px-3">{{ d.day }}</td>
+            <td class="py-1.5 px-3 font-semibold">{{ d.attendance_status || '—' }}</td>
+            <td class="py-1.5 px-3 text-slate-500">{{ d.remarks || '—' }}</td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="6" class="text-center p-4 text-slate-400 text-xs">No payroll history found.</td>
-          </tr>
+          <tr><td colspan="4" class="text-center py-6 text-slate-400 text-xs">No attendance logs recorded for this month.</td></tr>
         </ng-template>
       </p-table>
     </div>
+
+    <!-- TAB 3: Salary Revision History & Payslips -->
+    <div *ngIf="detailTab === 'history'" class="space-y-5">
+      <div>
+        <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2">Salary Revision Audit History</h4>
+        <p-table [value]="employeeDetail.salaryHistory" styleClass="p-datatable-sm p-datatable-striped">
+          <ng-template pTemplate="header">
+            <tr class="text-[11px] uppercase text-slate-500">
+              <th class="py-2 px-2">Effective</th>
+              <th class="py-2 px-2">Type</th>
+              <th class="py-2 px-2 text-right">Previous CTC</th>
+              <th class="py-2 px-2 text-right">Revised CTC</th>
+              <th class="py-2 px-2">Reason</th>
+              <th class="py-2 px-2">Updated By</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-h>
+            <tr class="text-xs">
+              <td class="py-2 px-2 font-mono">{{ h.effective_from | date:'dd MMM yyyy' }}</td>
+              <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-[10px]">{{ h.revision_type || 'REVISION' }}</span></td>
+              <td class="py-2 px-2 text-right text-slate-500">{{ h.previous_annual_ctc ? (currencySymbol + (h.previous_annual_ctc | number:'1.0-0')) : '—' }}</td>
+              <td class="py-2 px-2 text-right font-bold text-blue-700">{{ currencySymbol }}{{ (h.annual_ctc || (h.monthly_salary * 12)) | number:'1.0-0' }}</td>
+              <td class="py-2 px-2 text-slate-600">{{ h.reason || '—' }}</td>
+              <td class="py-2 px-2 text-slate-500">
+                <div>{{ h.updated_by_name || 'System' }}</div>
+                <div class="text-[10px] text-slate-400">{{ h.created_at | date:'dd MMM yy, HH:mm' }}</div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="6" class="text-center py-6 text-slate-400 text-xs">No salary revision history yet.</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2">Generated Payslips</h4>
+        <p-table [value]="employeeDetail.payslips" styleClass="p-datatable-sm p-datatable-striped">
+          <ng-template pTemplate="header">
+            <tr class="text-[11px] uppercase text-slate-500">
+              <th class="py-2 px-2">Payslip #</th>
+              <th class="py-2 px-2">Period</th>
+              <th class="py-2 px-2 text-right">Net Payable</th>
+              <th class="py-2 px-2 text-center">Status</th>
+              <th class="py-2 px-2 text-center">Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-ps>
+            <tr class="text-xs">
+              <td class="py-2 px-2 font-mono font-semibold">{{ ps.payslip_number }}</td>
+              <td class="py-2 px-2">{{ ps.month }}/{{ ps.year }}</td>
+              <td class="py-2 px-2 text-right font-bold text-emerald-700">{{ currencySymbol }}{{ ps.net_payable | number:'1.2-2' }}</td>
+              <td class="py-2 px-2 text-center">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="statusBadgeClass(ps.status)">{{ ps.status }}</span>
+              </td>
+              <td class="py-2 px-2 text-center">
+                <p-button icon="pi pi-eye" (onClick)="viewPayslip(ps.id, ps.payslip_number)"
+                  styleClass="p-button-xs p-button-text p-button-secondary p-button-rounded"></p-button>
+                <p-button icon="pi pi-download" (onClick)="downloadPayslipPdf(ps.id, ps.payslip_number)"
+                  styleClass="p-button-xs p-button-text p-button-success p-button-rounded"></p-button>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="5" class="text-center py-6 text-slate-400 text-xs">No payslips generated yet.</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
   </div>
 </p-drawer>
+
+<!-- HOLD / RELEASE SALARY MODAL -->
+<p-dialog [(visible)]="showHoldModal" [header]="holdAction === 'HOLD' ? 'Place Salary On Hold' : 'Release Salary Hold'"
+  [modal]="true" [style]="{ width: '440px' }">
+  <div *ngIf="holdEmployee" class="space-y-4 pt-2">
+    <p class="text-xs text-slate-600">
+      Employee: <strong>{{ holdEmployee.full_name }}</strong> ({{ holdEmployee.employee_code }})
+    </p>
+    <div>
+      <label class="text-xs font-semibold text-slate-700 block mb-1">
+        Reason <span *ngIf="holdAction === 'HOLD'" class="text-rose-500">*</span>
+      </label>
+      <input type="text" pInputText [(ngModel)]="holdReason"
+        [placeholder]="holdAction === 'HOLD' ? 'e.g. Exit clearance pending / attendance verification' : 'Optional release note'"
+        class="w-full p-2 text-sm border border-slate-300 rounded-lg" />
+    </div>
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <p-button label="Cancel" (onClick)="showHoldModal = false" styleClass="p-button-text p-button-secondary p-button-sm"></p-button>
+      <p-button [label]="holdAction === 'HOLD' ? 'Confirm Hold' : 'Release Hold'" (onClick)="submitHoldRelease()" [loading]="savingHold"
+        [styleClass]="holdAction === 'HOLD' ? 'p-button-danger p-button-sm rounded-xl font-bold' : 'p-button-success p-button-sm rounded-xl font-bold'"></p-button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- ADJUSTMENTS & LOP OVERRIDE MODAL -->
+<p-dialog [(visible)]="showAdjustmentModal" header="Permitted Payroll Adjustments & LOP Override" [modal]="true" [style]="{ width: '540px' }">
+  <div *ngIf="adjustmentEmployee" class="space-y-5 pt-2">
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex justify-between">
+      <span><strong>{{ adjustmentEmployee.full_name }}</strong> ({{ adjustmentEmployee.employee_code }})</span>
+      <span class="font-semibold text-blue-700">{{ overview?.period?.label }}</span>
+    </div>
+
+    <!-- Section A: Add One-Time Adjustment -->
+    <div class="border border-slate-200 rounded-xl p-3.5 space-y-3">
+      <h4 class="text-xs font-bold text-slate-800">Add Bonus / Arrear / Recovery Adjustment</h4>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Type</label>
+          <p-select [options]="adjustmentTypeOptions" [(ngModel)]="newAdjType" styleClass="w-full text-xs"></p-select>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Amount ({{ currencySymbol }})</label>
+          <p-inputNumber [(ngModel)]="newAdjAmount" [min]="0" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Title</label>
+          <input type="text" pInputText [(ngModel)]="newAdjTitle" placeholder="e.g. Performance Bonus" class="w-full p-2 text-xs border border-slate-300 rounded-lg" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Reason</label>
+          <input type="text" pInputText [(ngModel)]="newAdjReason" placeholder="Audit reason" class="w-full p-2 text-xs border border-slate-300 rounded-lg" />
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <p-button label="Add Adjustment" icon="pi pi-plus" (onClick)="addOneTimeAdjustment()" [loading]="savingAdjustment"
+          styleClass="p-button-primary p-button-sm rounded-xl text-xs font-bold"></p-button>
+      </div>
+    </div>
+
+    <!-- Section B: Draft Run LOP / Overtime Override -->
+    <div *ngIf="activeRun" class="border border-slate-200 rounded-xl p-3.5 space-y-3">
+      <h4 class="text-xs font-bold text-slate-800">Draft Run Attendance Override ({{ activeRun.run_code }})</h4>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">LOP Days</label>
+          <p-inputNumber [(ngModel)]="editLopDays" [min]="0" [max]="adjustmentEmployee.total_days" [minFractionDigits]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Overtime Hours</label>
+          <p-inputNumber [(ngModel)]="editOvertimeHours" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="!py-1.5 !text-xs"></p-inputNumber>
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-600 block mb-1">Remarks</label>
+        <input type="text" pInputText [(ngModel)]="editRemarks" placeholder="Reason for override" class="w-full p-2 text-xs border border-slate-300 rounded-lg" />
+      </div>
+      <div class="flex justify-end">
+        <p-button label="Update Draft & Recalculate" icon="pi pi-refresh" (onClick)="saveEmployeeLopOverride()" [loading]="savingAdjustment"
+          styleClass="p-button-info p-button-sm rounded-xl text-xs font-bold"></p-button>
+      </div>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- APPROVE / REJECT PAYROLL RUN MODAL -->
+<p-dialog [(visible)]="showDecisionModal" [header]="decisionAction === 'APPROVE' ? 'Approve Payroll Run' : 'Reject Payroll Run'"
+  [modal]="true" [style]="{ width: '440px' }">
+  <div *ngIf="activeRun" class="space-y-4 pt-2">
+    <p class="text-xs text-slate-600">
+      Run: <strong>{{ activeRun.run_code }}</strong> • Net Payable: <strong>{{ currencySymbol }}{{ activeRun.total_net_pay | number:'1.2-2' }}</strong>
+    </p>
+    <div>
+      <label class="text-xs font-semibold text-slate-700 block mb-1">
+        Remarks <span *ngIf="decisionAction === 'REJECT'" class="text-rose-500">*</span>
+      </label>
+      <input type="text" pInputText [(ngModel)]="decisionRemarks"
+        [placeholder]="decisionAction === 'APPROVE' ? 'Optional approval remarks' : 'Mandatory rejection reason'"
+        class="w-full p-2 text-sm border border-slate-300 rounded-lg" />
+    </div>
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <p-button label="Cancel" (onClick)="showDecisionModal = false" styleClass="p-button-text p-button-secondary p-button-sm"></p-button>
+      <p-button [label]="decisionAction === 'APPROVE' ? 'Approve & Lock Payroll' : 'Reject Payroll'" (onClick)="submitApprovalDecision()"
+        [loading]="workflowBusy"
+        [styleClass]="decisionAction === 'APPROVE' ? 'p-button-success p-button-sm rounded-xl font-bold' : 'p-button-danger p-button-sm rounded-xl font-bold'"></p-button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- CONFIRM PAYMENT MODAL -->
+<p-dialog [(visible)]="showPaymentModal" header="Confirm Monthly Payroll Payment" [modal]="true" [style]="{ width: '480px' }">
+  <div *ngIf="activeRun" class="space-y-4 pt-2">
+    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
+      <span class="font-bold text-emerald-900">{{ activeRun.run_code }} ({{ overview?.period?.label }})</span>
+      <span class="text-base font-black text-emerald-700">{{ currencySymbol }}{{ activeRun.total_net_pay | number:'1.2-2' }}</span>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="text-xs font-semibold text-slate-700 block mb-1">Payment Date</label>
+        <input type="date" [(ngModel)]="paymentDate" class="w-full p-2 text-sm border border-slate-300 rounded-lg font-mono" />
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-700 block mb-1">Payment Mode</label>
+        <p-select [options]="paymentModeOptions" [(ngModel)]="paymentMode" styleClass="w-full text-xs"></p-select>
+      </div>
+    </div>
+    <div>
+      <label class="text-xs font-semibold text-slate-700 block mb-1">Bank Batch / UTR Reference</label>
+      <input type="text" pInputText [(ngModel)]="paymentReference" class="w-full p-2 text-sm border border-slate-300 rounded-lg" />
+    </div>
+    <div>
+      <label class="text-xs font-semibold text-slate-700 block mb-1">Notes</label>
+      <input type="text" pInputText [(ngModel)]="paymentNotes" placeholder="Optional disbursement remarks" class="w-full p-2 text-sm border border-slate-300 rounded-lg" />
+    </div>
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <p-button label="Cancel" (onClick)="showPaymentModal = false" styleClass="p-button-text p-button-secondary p-button-sm"></p-button>
+      <p-button label="Mark Payroll Paid" icon="pi pi-check-circle" (onClick)="submitConfirmPayment()" [loading]="confirmingPayment"
+        styleClass="p-button-success p-button-sm rounded-xl font-bold"></p-button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- PAYSLIP PREVIEW MODAL -->
+<p-dialog [(visible)]="showPayslipModal" [header]="'Official Payslip — ' + activePayslipNumber" [modal]="true" [style]="{ width: '680px' }">
+  <div *ngIf="payslipSnapshot" class="space-y-4 pt-2 text-xs">
+    <div class="flex justify-between items-start border-b border-slate-200 pb-3">
+      <div>
+        <h4 class="font-extrabold text-slate-900 text-base">{{ payslipSnapshot.company?.name }}</h4>
+        <p class="text-slate-500">{{ payslipSnapshot.company?.address }}</p>
+      </div>
+      <div class="text-right">
+        <p class="font-bold text-primary">{{ payslipSnapshot.periodLabel }}</p>
+        <p class="font-mono text-slate-500">{{ payslipSnapshot.payslipNumber }}</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+      <div><span class="text-slate-400 block text-[10px]">Employee</span><strong>{{ payslipSnapshot.employee?.name }}</strong></div>
+      <div><span class="text-slate-400 block text-[10px]">Code</span><strong class="font-mono">{{ payslipSnapshot.employee?.code }}</strong></div>
+      <div><span class="text-slate-400 block text-[10px]">Payable / LOP</span><strong>{{ payslipSnapshot.attendance?.payable_days }} / {{ payslipSnapshot.attendance?.lop_days }}</strong></div>
+      <div><span class="text-slate-400 block text-[10px]">Bank (Masked)</span><strong class="font-mono">{{ payslipSnapshot.bank?.maskedAccountNumber || '—' }}</strong></div>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="border border-slate-200 rounded-xl p-3">
+        <p class="font-bold text-slate-700 mb-1.5">Earnings</p>
+        <div *ngFor="let e of payslipSnapshot.earnings" class="flex justify-between py-0.5">
+          <span>{{ e.component_name }}</span><strong>{{ payslipSnapshot.currencySymbol }}{{ e.amount | number:'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="border border-slate-200 rounded-xl p-3">
+        <p class="font-bold text-rose-700 mb-1.5">Deductions</p>
+        <div *ngFor="let d of payslipSnapshot.deductions" class="flex justify-between py-0.5">
+          <span>{{ d.component_name }}</span><strong class="text-rose-600">{{ payslipSnapshot.currencySymbol }}{{ d.amount | number:'1.2-2' }}</strong>
+        </div>
+      </div>
+    </div>
+    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center">
+      <div>
+        <p class="text-[10px] font-bold text-emerald-700 uppercase">Net Payable Salary</p>
+        <p class="text-[11px] text-emerald-800">{{ payslipSnapshot.totals?.netInWords }}</p>
+      </div>
+      <span class="text-lg font-black text-emerald-800">{{ payslipSnapshot.currencySymbol }}{{ payslipSnapshot.totals?.netPayable | number:'1.2-2' }}</span>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button label="Close" (onClick)="showPayslipModal = false" styleClass="p-button-text p-button-secondary p-button-sm"></p-button>
+      <p-button label="Download PDF" icon="pi pi-download" (onClick)="downloadPayslipPdf(activePayslipId, activePayslipNumber)"
+        styleClass="p-button-success p-button-sm rounded-xl font-bold"></p-button>
+    </div>
+  </div>
+</p-dialog>

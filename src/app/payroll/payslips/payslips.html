@@ -1,0 +1,107 @@
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex flex-wrap items-center gap-2">
+    <select [(ngModel)]="selectedMonth" (change)="loadPayslips()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+      <option *ngFor="let m of months" [ngValue]="m.value">{{ m.label }}</option>
+    </select>
+    <select [(ngModel)]="selectedYear" (change)="loadPayslips()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+      <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
+    </select>
+    <button pButton icon="pi pi-download" label="Download Bulk PDF" class="p-button-sm" [loading]="downloadingBulk" [disabled]="!filteredPayslips.length" (click)="downloadBulkPdf()"></button>
+  </div>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <h3 class="text-sm font-bold text-slate-800">Finalized Employee Payslips ({{ filteredPayslips.length }})</h3>
+    <input type="text" [(ngModel)]="search" placeholder="Search employee, payslip #..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-64" />
+  </div>
+
+  <p-table [value]="filteredPayslips" [loading]="loading" [paginator]="true" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+        <th pSortableColumn="payslip_number">Payslip # <p-sortIcon field="payslip_number"></p-sortIcon></th>
+        <th pSortableColumn="employee_name">Employee <p-sortIcon field="employee_name"></p-sortIcon></th>
+        <th>Period</th>
+        <th class="text-right">Gross</th>
+        <th class="text-right">Deductions</th>
+        <th class="text-right" pSortableColumn="net_payable">Net Pay <p-sortIcon field="net_payable"></p-sortIcon></th>
+        <th>Status</th>
+        <th class="text-right">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-p>
+      <tr class="text-xs">
+        <td class="font-mono font-bold text-indigo-700">{{ p.payslip_number }}</td>
+        <td>
+          <div class="font-bold text-slate-800">{{ p.employee_name }}</div>
+          <div class="text-[11px] text-slate-400 font-mono">{{ p.employee_code }} · {{ p.department }}</div>
+        </td>
+        <td>{{ p.month }}/{{ p.year }}</td>
+        <td class="text-right font-mono">{{ p.gross_earnings | number:'1.2-2' }}</td>
+        <td class="text-right font-mono text-rose-600">{{ p.total_deductions | number:'1.2-2' }}</td>
+        <td class="text-right font-mono font-bold text-emerald-700">{{ p.net_payable | number:'1.2-2' }}</td>
+        <td><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="p.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'">{{ p.status }}</span></td>
+        <td class="text-right whitespace-nowrap">
+          <button pButton icon="pi pi-eye" label="Preview" class="p-button-text p-button-sm" (click)="openPreview(p)"></button>
+          <button pButton icon="pi pi-file-pdf" label="PDF" class="p-button-sm p-button-outlined" (click)="downloadPdf(p)"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="8" class="p-6 text-center text-xs text-slate-400">No finalized payslips found for this period.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- Payslip Preview Dialog -->
+<p-dialog [(visible)]="showPreviewModal" [modal]="true" [style]="{ width: '760px', maxWidth: '96vw' }" header="Payslip Snapshot Preview">
+  <div *ngIf="previewSnap" class="space-y-4 text-xs">
+    <div class="rounded-xl bg-indigo-950 text-white p-4 flex justify-between items-start">
+      <div>
+        <h3 class="text-base font-extrabold">{{ previewSnap.company?.name }}</h3>
+        <p class="text-[11px] text-indigo-200">{{ previewSnap.company?.address }}</p>
+      </div>
+      <div class="text-right">
+        <p class="font-bold text-sm">PAYSLIP — {{ previewSnap.periodLabel }}</p>
+        <p class="text-[11px] text-indigo-200 font-mono">{{ previewSnap.payslipNumber }}</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 border">
+      <div><strong>Employee:</strong> {{ previewSnap.employee?.name }} ({{ previewSnap.employee?.code }})</div>
+      <div><strong>Bank Account:</strong> {{ previewSnap.bank?.maskedAccountNumber || 'Not Provided' }}</div>
+      <div><strong>Department:</strong> {{ previewSnap.employee?.department }} — {{ previewSnap.employee?.designation }}</div>
+      <div><strong>PAN:</strong> {{ previewSnap.bank?.maskedPan || '-' }}</div>
+      <div><strong>Payable Days:</strong> {{ previewSnap.attendance?.payable_days }} / {{ previewSnap.attendance?.divisor_days }}</div>
+      <div><strong>LOP Days:</strong> {{ previewSnap.attendance?.lop_days }}</div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="border rounded-lg p-3 space-y-1">
+        <p class="font-bold text-emerald-700 uppercase text-[10px]">Earnings</p>
+        <div *ngFor="let e of previewSnap.earnings" class="flex justify-between"><span>{{ e.component_name }}</span><span class="font-mono font-semibold">{{ e.amount | number:'1.2-2' }}</span></div>
+        <div class="flex justify-between border-t pt-1 font-bold"><span>Gross Earnings</span><span class="font-mono">{{ previewSnap.totals?.grossEarnings | number:'1.2-2' }}</span></div>
+      </div>
+      <div class="border rounded-lg p-3 space-y-1">
+        <p class="font-bold text-rose-700 uppercase text-[10px]">Deductions</p>
+        <div *ngFor="let d of previewSnap.deductions" class="flex justify-between"><span>{{ d.component_name }}</span><span class="font-mono text-rose-600">{{ d.amount | number:'1.2-2' }}</span></div>
+        <div class="flex justify-between border-t pt-1 font-bold text-rose-700"><span>Total Deductions</span><span class="font-mono">{{ previewSnap.totals?.totalDeductions | number:'1.2-2' }}</span></div>
+      </div>
+    </div>
+
+    <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 flex justify-between items-center">
+      <div>
+        <p class="text-[10px] font-bold uppercase text-emerald-700">Net Payable Salary</p>
+        <p class="text-lg font-black text-emerald-800 font-mono">{{ previewSnap.currencySymbol }}{{ previewSnap.totals?.netPayable | number:'1.2-2' }}</p>
+        <p class="text-[11px] italic text-emerald-700">{{ previewSnap.totals?.netInWords }}</p>
+      </div>
+      <div class="text-right text-[11px] text-emerald-800">
+        <div>Payment Date: <strong>{{ previewSnap.paymentDate || 'Pending' }}</strong></div>
+        <div *ngIf="previewSnap.paymentReference">Ref: <strong>{{ previewSnap.paymentReference }}</strong></div>
+      </div>
+    </div>
+  </div>
+</p-dialog>

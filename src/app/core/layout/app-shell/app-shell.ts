@@ -72,14 +72,16 @@ export class AppShell implements OnInit {
     this.fetchUserSidebar();
     if (this.authService.isAuthenticated()) {
       this.userProfileService.getUserProfile().subscribe({ error: () => { } });
-      this.employeeManagementService.getMyTeam().subscribe({
-        next: (res) => {
-          const directCount = Number(res?.directReporteesCount ?? (Array.isArray(res?.data) ? res.data.length : 0));
-          this.isReportingManager.set(directCount > 0);
-          this.fetchUserSidebar();
-        },
-        error: () => { }
-      });
+      if (this.authService.user()?.companyId) {
+        this.employeeManagementService.getMyTeam().subscribe({
+          next: (res) => {
+            const directCount = Number(res?.directReporteesCount ?? (Array.isArray(res?.data) ? res.data.length : 0));
+            this.isReportingManager.set(directCount > 0);
+            this.fetchUserSidebar();
+          },
+          error: () => { }
+        });
+      }
     }
   }
 
@@ -199,18 +201,63 @@ export class AppShell implements OnInit {
 
       if (empMgmtSubmenus.length > 0) menus.push({ label: 'Employee Management', icon: 'pi-users', isOpen: false, children: empMgmtSubmenus });
       if (attendanceSubmenus.length > 0) menus.push({ label: 'Attendance & Leave', icon: 'pi-calendar-times', isOpen: false, children: attendanceSubmenus });
+      menus.push({
+        label: 'Payroll',
+        icon: 'pi-money-bill',
+        isOpen: false,
+        children: [
+          { label: 'Dashboard', icon: 'pi-chart-bar', route: '/payroll/payroll-dashboard', isOpen: false },
+          { label: 'Employee Salary Preparation', icon: 'pi-user-edit', route: '/payroll/employee-salary-preparation', isOpen: false },
+          { label: 'Payroll Settings', icon: 'pi-cog', route: '/payroll/payroll-settings', isOpen: false },
+          { label: 'Salary Components', icon: 'pi-sliders-h', route: '/payroll/salary-components', isOpen: false },
+          { label: 'Salary Structures', icon: 'pi-sitemap', route: '/payroll/salary-structures', isOpen: false },
+          { label: 'Employee Salaries', icon: 'pi-users', route: '/payroll/employee-salaries', isOpen: false },
+          { label: 'Payroll Processing', icon: 'pi-play-circle', route: '/payroll/payroll-processing', isOpen: false },
+          { label: 'Payroll Review', icon: 'pi-search', route: '/payroll/payroll-review', isOpen: false },
+          { label: 'Payroll Approvals', icon: 'pi-check-circle', route: '/payroll/payroll-approvals', isOpen: false },
+          { label: 'Payslips', icon: 'pi-file-pdf', route: '/payroll/payslips', isOpen: false },
+          { label: 'Payroll Adjustments', icon: 'pi-sliders-v', route: '/payroll/payroll-adjustments', isOpen: false },
+          { label: 'Payroll Reports', icon: 'pi-chart-line', route: '/payroll/payroll-reports', isOpen: false },
+          { label: 'Payroll History', icon: 'pi-history', route: '/payroll/payroll-history', isOpen: false },
+        ],
+      });
       if (assetSubmenus.length > 0) menus.push({ label: 'Asset Management', icon: 'pi-briefcase', isOpen: false, children: assetSubmenus });
       if (approvalSubmenus.length > 0) menus.push({ label: 'Approvals', icon: 'pi-check-square', isOpen: false, children: approvalSubmenus });
       menus.push(...standaloneBottomMenus);
     } else if (rawRoleId.includes('payroll')) {
       menus.length = 0;
-      menus.push(
-        { label: 'Dashboard', icon: 'pi-chart-bar', route: '/payroll/payroll-dashboard', isOpen: false },
-        { label: 'Master Salary Preparation', icon: 'pi-money-bill', route: '/payroll/employee-salary-preparation', isOpen: false },
-        { label: 'Monthly Salary Components', icon: 'pi-sliders-v', route: '/payroll/monthly-salary-components', isOpen: false },
-        { label: 'Yearly Salary Components', icon: 'pi-sliders-h', route: '/payroll/yearly-salary-components', isOpen: false },
-        { label: 'Employee Expense Statement', icon: 'pi-file-excel', route: '/payroll/employee-expense-statement', isOpen: false }
-      );
+      const isApproverOnly = rawRoleId.includes('approver');
+      if (isApproverOnly) {
+        menus.push(
+          { label: 'Dashboard', icon: 'pi-chart-bar', route: '/payroll/payroll-dashboard', isOpen: false },
+          { label: 'Payroll Review', icon: 'pi-search', route: '/payroll/payroll-review', isOpen: false },
+          { label: 'Payroll Approvals', icon: 'pi-check-circle', route: '/payroll/payroll-approvals', isOpen: false },
+          { label: 'Payroll Reports', icon: 'pi-chart-line', route: '/payroll/payroll-reports', isOpen: false },
+          { label: 'Payroll History', icon: 'pi-history', route: '/payroll/payroll-history', isOpen: false },
+        );
+      } else {
+        menus.push({
+          label: 'Payroll',
+          icon: 'pi-money-bill',
+          isOpen: true,
+          children: [
+            { label: 'Dashboard', icon: 'pi-chart-bar', route: '/payroll/payroll-dashboard', isOpen: false },
+            { label: 'Employee Salary Preparation', icon: 'pi-user-edit', route: '/payroll/employee-salary-preparation', isOpen: false },
+            { label: 'Payroll Settings', icon: 'pi-cog', route: '/payroll/payroll-settings', isOpen: false },
+            { label: 'Salary Components', icon: 'pi-sliders-h', route: '/payroll/salary-components', isOpen: false },
+            { label: 'Salary Structures', icon: 'pi-sitemap', route: '/payroll/salary-structures', isOpen: false },
+            { label: 'Employee Salaries', icon: 'pi-users', route: '/payroll/employee-salaries', isOpen: false },
+            { label: 'Payroll Processing', icon: 'pi-play-circle', route: '/payroll/payroll-processing', isOpen: false },
+            { label: 'Payroll Review', icon: 'pi-search', route: '/payroll/payroll-review', isOpen: false },
+            { label: 'Payroll Approvals', icon: 'pi-check-circle', route: '/payroll/payroll-approvals', isOpen: false },
+            { label: 'Payslips', icon: 'pi-file-pdf', route: '/payroll/payslips', isOpen: false },
+            { label: 'Payroll Adjustments', icon: 'pi-sliders-v', route: '/payroll/payroll-adjustments', isOpen: false },
+            { label: 'Payroll Reports', icon: 'pi-chart-line', route: '/payroll/payroll-reports', isOpen: false },
+            { label: 'Payroll History', icon: 'pi-history', route: '/payroll/payroll-history', isOpen: false },
+          ],
+        });
+        menus.push({ label: 'Employee Expense Statement', icon: 'pi-file-excel', route: '/payroll/employee-expense-statement', isOpen: false });
+      }
     } else {
       (routesToMap || []).forEach((route) => {
         if (!route.path || route.redirectTo !== undefined || route.path.includes('dashboard')) return;

@@ -18,15 +18,26 @@ export class SocketService {
     });
 
     this.socket.on('connect', () => {
-      //  console.log('Connected to WebSocket server');
       if (this.companyId) {
         this.socket.emit('join_company', this.companyId);
       }
     });
   }
 
+  private getAuthToken(): string | null {
+    return localStorage.getItem('userToken') || sessionStorage.getItem('userToken');
+  }
+
   connect(companyId: number | string) {
+    const token = this.getAuthToken();
+    if (!token) {
+      return;
+    }
+
     this.companyId = companyId;
+    // Pass JWT via Socket.IO handshake auth payload (never URL query parameters)
+    this.socket.auth = { token };
+
     if (!this.socket.connected) {
       this.socket.connect();
     } else {
@@ -36,6 +47,7 @@ export class SocketService {
   }
 
   disconnect() {
+    this.companyId = null;
     if (this.socket.connected) {
       this.socket.disconnect();
     }
@@ -44,11 +56,9 @@ export class SocketService {
   onAttendanceUpdated(): Observable<any> {
     return new Observable(observer => {
       this.socket.on('attendance_updated', (data) => {
-        //console.log('SOCKET EVENT RECEIVED: attendance_updated', data);
         observer.next(data);
       });
 
-      // Cleanup
       return () => {
         this.socket.off('attendance_updated');
       };

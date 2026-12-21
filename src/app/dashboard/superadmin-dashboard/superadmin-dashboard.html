@@ -15,7 +15,11 @@
 
   <!-- Stats Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <div *ngFor="let stat of stats" class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between shadow-sm">
+    <div *ngFor="let stat of stats"
+      [routerLink]="(stat.label === 'Pending Approvals' || stat.label === 'Active Companies') ? '/superadmin/company-management' : null"
+      [class.cursor-pointer]="stat.label === 'Pending Approvals' || stat.label === 'Active Companies'"
+      [class.hover:border-blue-300]="stat.label === 'Pending Approvals' || stat.label === 'Active Companies'"
+      class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between shadow-sm transition">
       <div class="space-y-1">
         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ stat.label }}</p>
         <h4 class="text-2xl font-black text-slate-800 tracking-tight">{{ stat.value }}</h4>

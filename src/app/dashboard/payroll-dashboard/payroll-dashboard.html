@@ -1,87 +1,268 @@
-<div class="flex items-center justify-between bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 pr-4 md:pr-6">
-  <div class="flex-1 min-w-0">
-    <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !px-4 md:!px-6 !py-2.5 text-xs md:text-sm"></p-breadcrumb>
+<p-toast></p-toast>
+
+<div class="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-200 -mx-4 -mt-4 md:-mx-6 md:-mt-6 mb-6 px-4 md:px-6 py-2.5">
+  <p-breadcrumb [model]="breadcrumbItems" styleClass="!border-0 !rounded-none !bg-transparent !p-0 text-xs md:text-sm"></p-breadcrumb>
+  <div class="flex items-center gap-2">
+    <p-select [options]="months" [(ngModel)]="selectedMonth" optionLabel="label" optionValue="value" (onChange)="loadDashboard()" styleClass="!text-xs w-36"></p-select>
+    <p-select [options]="years" [(ngModel)]="selectedYear" optionLabel="label" optionValue="value" (onChange)="loadDashboard()" styleClass="!text-xs w-24"></p-select>
+    <button pButton icon="pi pi-refresh" label="Refresh" class="p-button-sm p-button-outlined" [loading]="loading" (click)="loadDashboard()"></button>
   </div>
 </div>
 
-<div class="space-y-6">
-  <!-- Top summary statistics (5 KPI cards) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-    <div *ngFor="let stat of stats" class="bg-white border border-slate-200 p-4 rounded-xl flex items-center justify-between shadow-sm">
-      <div class="space-y-1">
-        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ stat.label }}</p>
-        <h4 class="text-xl font-black text-slate-800 tracking-tight">{{ stat.value }}</h4>
+<div *ngIf="errorMsg" class="mb-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center justify-between">
+  <span><i class="pi pi-exclamation-triangle mr-2"></i>{{ errorMsg }}</span>
+  <button pButton label="Retry" class="p-button-sm p-button-danger p-button-outlined" (click)="loadDashboard()"></button>
+</div>
+
+<div *ngIf="loading && !dashboard" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div *ngFor="let i of [1,2,3,4,5,6,7,8]" class="h-24 rounded-xl bg-slate-100 animate-pulse"></div>
+</div>
+
+<div *ngIf="dashboard" class="space-y-6">
+  <!-- Header Banner -->
+  <div class="rounded-2xl bg-gradient-to-r from-indigo-950 via-indigo-900 to-violet-900 text-white p-5 md:p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p class="text-xs uppercase tracking-widest text-indigo-200 font-semibold">Payroll Cycle Overview</p>
+      <h2 class="text-2xl font-extrabold mt-1">{{ dashboard.currentPeriod?.label }}</h2>
+      <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-indigo-200">
+        <span><i class="pi pi-globe mr-1"></i>Country: <strong class="text-white">{{ dashboard.currency?.countryCode }}</strong> {{ dashboard.currency?.stateCode ? '(' + dashboard.currency.stateCode + ')' : '' }}</span>
+        <span>|</span>
+        <span>Currency: <strong class="text-white">{{ dashboard.currency?.code }}</strong></span>
+        <span>|</span>
+        <span>Status:
+          <span class="ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25">
+            {{ dashboard.kpis?.processingStatus }}
+          </span>
+        </span>
       </div>
-      <div class="h-10 w-10 rounded-lg flex items-center justify-center text-base shrink-0" [ngClass]="stat.color">
-        <i [class]="stat.icon"></i>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a routerLink="/payroll/payroll-processing" class="px-4 py-2 rounded-lg bg-white text-indigo-900 font-bold text-xs hover:bg-indigo-50 transition inline-flex items-center gap-1.5">
+        <i class="pi pi-play"></i> Process Payroll
+      </a>
+      <a routerLink="/payroll/payroll-settings" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition inline-flex items-center gap-1.5">
+        <i class="pi pi-cog"></i> Settings & Policies
+      </a>
+    </div>
+  </div>
+
+  <!-- Primary KPI Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Employees (Eligible / Total)</p>
+          <p class="text-2xl font-black text-slate-800 mt-1">{{ dashboard.kpis.eligibleEmployees }} <span class="text-sm font-semibold text-slate-400">/ {{ dashboard.kpis.totalEmployees }}</span></p>
+          <p class="text-xs text-slate-500 mt-1">Processed: <strong class="text-emerald-600">{{ dashboard.kpis.processedEmployees }}</strong> · Pending: <strong class="text-amber-600">{{ dashboard.kpis.pendingEmployees }}</strong></p>
+        </div>
+        <span class="h-10 w-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="pi pi-users text-lg"></i></span>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Monthly Gross Salary</p>
+          <p class="text-2xl font-black text-slate-800 mt-1">{{ currencySymbol }}{{ dashboard.kpis.totalMonthlyGross | number:'1.2-2' }}</p>
+          <p class="text-xs text-slate-500 mt-1">Total CTC Cost: <strong>{{ currencySymbol }}{{ dashboard.kpis.totalPayrollCost | number:'1.2-2' }}</strong></p>
+        </div>
+        <span class="h-10 w-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="pi pi-wallet text-lg"></i></span>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Deductions & Employer Contrib.</p>
+          <p class="text-2xl font-black text-rose-700 mt-1">{{ currencySymbol }}{{ dashboard.kpis.totalDeductions | number:'1.2-2' }}</p>
+          <p class="text-xs text-slate-500 mt-1">Employer Contrib: <strong class="text-violet-700">{{ currencySymbol }}{{ dashboard.kpis.employerContributions | number:'1.2-2' }}</strong></p>
+        </div>
+        <span class="h-10 w-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="pi pi-percentage text-lg"></i></span>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Net Payable Salary</p>
+          <p class="text-2xl font-black text-emerald-700 mt-1">{{ currencySymbol }}{{ dashboard.kpis.totalNetPayable | number:'1.2-2' }}</p>
+          <p class="text-xs text-slate-500 mt-1">Pending Approvals: <strong class="text-amber-600">{{ dashboard.kpis.pendingApprovalsCount }}</strong></p>
+        </div>
+        <span class="h-10 w-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="pi pi-check-circle text-lg"></i></span>
       </div>
     </div>
   </div>
 
-  <!-- Primary Modules Section -->
-  <div class="space-y-4">
-    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-      <i class="pi pi-th-large text-blue-600"></i> Payroll Modules
-    </h3>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div *ngFor="let mod of activeModules" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col justify-between hover:shadow-md transition">
-        <div class="p-5 space-y-3">
-          <div class="h-12 w-12 rounded-xl bg-gradient-to-br text-white flex items-center justify-center text-xl shadow-sm" [ngClass]="mod.color">
-            <i class="pi" [ngClass]="mod.icon"></i>
+  <!-- Readiness Warnings + Previous Payroll Summary -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+        <i class="pi pi-shield text-amber-500"></i> Compliance & Readiness Checks
+      </h3>
+      <div class="grid grid-cols-2 gap-3 text-center">
+        <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 cursor-pointer" (click)="activeAlertTab = 'missingSalary'">
+          <p class="text-xl font-black text-amber-700">{{ dashboard.kpis.missingSalaryStructureCount }}</p>
+          <p class="text-[11px] font-semibold text-amber-800">Missing Salary Structure</p>
+        </div>
+        <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 cursor-pointer" (click)="activeAlertTab = 'missingBank'">
+          <p class="text-xl font-black text-rose-700">{{ dashboard.kpis.incompleteBankDetailsCount }}</p>
+          <p class="text-[11px] font-semibold text-rose-800">Incomplete Bank Details</p>
+        </div>
+        <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 cursor-pointer" (click)="activeAlertTab = 'pendingApprovals'">
+          <p class="text-xl font-black text-blue-700">{{ dashboard.kpis.pendingApprovalsCount }}</p>
+          <p class="text-[11px] font-semibold text-blue-800">Pending Approvals</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-100 border border-slate-200 cursor-pointer" (click)="activeAlertTab = 'onHold'">
+          <p class="text-xl font-black text-slate-700">{{ dashboard.kpis.onHoldEmployees }}</p>
+          <p class="text-[11px] font-semibold text-slate-700">Salaries On Hold</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+        <i class="pi pi-history text-indigo-600"></i> Previous Finalized Payroll Summary
+      </h3>
+      <div *ngIf="dashboard.previousPayrollSummary; else noPrevRun" class="space-y-2 text-xs">
+        <div class="flex justify-between"><span class="text-slate-500">Period / Run</span><strong class="text-slate-800">{{ dashboard.previousPayrollSummary.periodLabel }} ({{ dashboard.previousPayrollSummary.runCode }})</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Status</span><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border" [ngClass]="statusBadgeClass(dashboard.previousPayrollSummary.status)">{{ dashboard.previousPayrollSummary.status }}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Processed Employees</span><strong>{{ dashboard.previousPayrollSummary.processedEmployees }}</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Gross Salary</span><strong>{{ currencySymbol }}{{ dashboard.previousPayrollSummary.totalGross | number:'1.2-2' }}</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Deductions</span><strong class="text-rose-600">{{ currencySymbol }}{{ dashboard.previousPayrollSummary.totalDeductions | number:'1.2-2' }}</strong></div>
+        <div class="flex justify-between border-t pt-2"><span class="text-slate-600 font-bold">Net Paid</span><strong class="text-emerald-700 text-sm">{{ currencySymbol }}{{ dashboard.previousPayrollSummary.totalNetPay | number:'1.2-2' }}</strong></div>
+      </div>
+      <ng-template #noPrevRun>
+        <div class="h-36 flex flex-col items-center justify-center text-slate-400 text-xs text-center">
+          <i class="pi pi-calendar-times text-2xl mb-2"></i>
+          No approved or paid payroll run found for earlier months yet.
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- 6-Month Payroll Cost Trend -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+        <i class="pi pi-chart-bar text-violet-600"></i> 6-Month Payroll Cost Trend
+      </h3>
+      <div class="flex items-end justify-between gap-2 h-36 pt-2">
+        <div *ngFor="let t of dashboard.costTrends" class="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+          <span class="text-[10px] font-semibold text-slate-500">{{ t.totalCost > 0 ? (currencySymbol + (t.totalCost | number:'1.0-0')) : '-' }}</span>
+          <div class="w-full max-w-[36px] rounded-t-md bg-gradient-to-t from-indigo-600 to-violet-400 transition-all"
+               [style.height.%]="t.totalCost > 0 ? Math.max(10, (t.totalCost / maxTrendCost) * 100) : 4"
+               [class.opacity-25]="t.totalCost === 0"></div>
+          <span class="text-[10px] font-bold text-slate-600">{{ t.label }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Navigation Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+    <a *ngFor="let q of quickLinks" [routerLink]="q.route" class="bg-white border border-slate-200 rounded-xl p-3.5 hover:border-indigo-400 hover:shadow-md transition flex flex-col justify-between gap-2">
+      <span class="h-9 w-9 rounded-lg text-white flex items-center justify-center text-sm" [ngClass]="q.bg">
+        <i class="pi" [ngClass]="q.icon"></i>
+      </span>
+      <div>
+        <p class="text-xs font-bold text-slate-800">{{ q.label }}</p>
+        <p class="text-[11px] text-slate-500 leading-snug mt-0.5">{{ q.desc }}</p>
+      </div>
+    </a>
+  </div>
+
+  <!-- Department-Wise Expenses Table -->
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+        <i class="pi pi-building text-indigo-600"></i> Department-Wise Payroll Expenses
+      </h3>
+      <input type="text" [(ngModel)]="deptSearch" placeholder="Search department..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500 w-56" />
+    </div>
+    <p-table [value]="filteredDepartments" [paginator]="true" [rows]="8" styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr class="text-xs uppercase bg-slate-50 text-slate-500">
+          <th pSortableColumn="department">Department <p-sortIcon field="department"></p-sortIcon></th>
+          <th class="text-center" pSortableColumn="employeeCount">Headcount <p-sortIcon field="employeeCount"></p-sortIcon></th>
+          <th class="text-right" pSortableColumn="gross">Gross Salary <p-sortIcon field="gross"></p-sortIcon></th>
+          <th class="text-right" pSortableColumn="deductions">Deductions <p-sortIcon field="deductions"></p-sortIcon></th>
+          <th class="text-right" pSortableColumn="employerContributions">Employer Contrib. <p-sortIcon field="employerContributions"></p-sortIcon></th>
+          <th class="text-right" pSortableColumn="netPayable">Net Payable <p-sortIcon field="netPayable"></p-sortIcon></th>
+          <th class="text-right" pSortableColumn="totalCost">Total Cost <p-sortIcon field="totalCost"></p-sortIcon></th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-d>
+        <tr class="text-sm">
+          <td class="font-semibold text-slate-800">{{ d.department }}</td>
+          <td class="text-center">{{ d.employeeCount }}</td>
+          <td class="text-right font-mono">{{ currencySymbol }}{{ d.gross | number:'1.2-2' }}</td>
+          <td class="text-right font-mono text-rose-600">{{ currencySymbol }}{{ d.deductions | number:'1.2-2' }}</td>
+          <td class="text-right font-mono text-violet-700">{{ currencySymbol }}{{ d.employerContributions | number:'1.2-2' }}</td>
+          <td class="text-right font-mono font-bold text-emerald-700">{{ currencySymbol }}{{ d.netPayable | number:'1.2-2' }}</td>
+          <td class="text-right font-mono font-bold text-slate-800">{{ currencySymbol }}{{ d.totalCost | number:'1.2-2' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">No department payroll data available for this period.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Actionable Alerts Tabs -->
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div class="border-b border-slate-200 px-4 pt-3 flex flex-wrap gap-2">
+      <button (click)="activeAlertTab='missingSalary'" class="px-3 py-2 text-xs font-bold border-b-2 transition" [ngClass]="activeAlertTab==='missingSalary' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'">
+        Missing Salary Structures ({{ dashboard.missingSalaryStructure?.length || 0 }})
+      </button>
+      <button (click)="activeAlertTab='missingBank'" class="px-3 py-2 text-xs font-bold border-b-2 transition" [ngClass]="activeAlertTab==='missingBank' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'">
+        Incomplete Bank Details ({{ dashboard.incompleteBankDetails?.length || 0 }})
+      </button>
+      <button (click)="activeAlertTab='pendingApprovals'" class="px-3 py-2 text-xs font-bold border-b-2 transition" [ngClass]="activeAlertTab==='pendingApprovals' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'">
+        Pending Approvals ({{ dashboard.pendingApprovals?.length || 0 }})
+      </button>
+      <button (click)="activeAlertTab='onHold'" class="px-3 py-2 text-xs font-bold border-b-2 transition" [ngClass]="activeAlertTab==='onHold' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'">
+        On Hold ({{ dashboard.onHoldEmployees?.length || 0 }})
+      </button>
+    </div>
+
+    <div class="p-4">
+      <div *ngIf="activeAlertTab==='missingSalary'">
+        <div *ngIf="dashboard.missingSalaryStructure?.length; else allAssigned" class="space-y-2">
+          <div *ngFor="let e of dashboard.missingSalaryStructure" class="flex items-center justify-between p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-xs">
+            <div><strong>{{ e.full_name }}</strong> ({{ e.employee_code }}) · {{ e.department }} — {{ e.designation }}</div>
+            <a routerLink="/payroll/employee-salaries" class="text-indigo-700 font-bold hover:underline">Assign Structure →</a>
           </div>
-          <h4 class="text-lg font-bold text-slate-800">{{ mod.title }}</h4>
-          <p class="text-xs text-slate-500 leading-relaxed">{{ mod.desc }}</p>
         </div>
-        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex justify-end">
-          <a [routerLink]="mod.route" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 select-none cursor-pointer">
-            <span>Open Module</span>
-            <i class="pi pi-arrow-right text-[10px]"></i>
-          </a>
-        </div>
+        <ng-template #allAssigned><p class="text-xs text-emerald-700 py-4 text-center"><i class="pi pi-check-circle mr-1"></i>All active employees have salary structures assigned.</p></ng-template>
       </div>
-    </div>
-  </div>
 
-  <!-- Employee-wise Paid & Pending Breakdown Table -->
-  <div class="space-y-4">
-    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-      <i class="pi pi-list text-indigo-600"></i> Employee-wise Paid & Pending Summary
-    </h3>
-    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-      <p-table [value]="employeeWiseSummary" styleClass="p-datatable-sm p-datatable-striped" [paginator]="true" [rows]="10">
-        <ng-template pTemplate="header">
-          <tr class="text-xs uppercase bg-slate-50 text-slate-500 tracking-wider">
-            <th class="p-3">Employee Name</th>
-            <th class="p-3 text-center">Emp Code</th>
-            <th class="p-3 text-right">Total Payable</th>
-            <th class="p-3 text-right text-emerald-700">Total Paid</th>
-            <th class="p-3 text-right text-rose-700">Total Pending</th>
-            <th class="p-3 text-center">Payment Progress</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-emp>
-          <tr class="border-b border-slate-100 hover:bg-slate-50/50 text-sm text-slate-600">
-            <td class="p-3 font-semibold text-slate-800">{{ emp.full_name }}</td>
-            <td class="p-3 text-center font-mono text-xs">{{ emp.emp_code }}</td>
-            <td class="p-3 text-right font-mono font-bold text-slate-700">₹{{ emp.total_payable | number:'1.2-2' }}</td>
-            <td class="p-3 text-right font-mono font-bold text-emerald-700">₹{{ emp.total_paid | number:'1.2-2' }}</td>
-            <td class="p-3 text-right font-mono font-bold text-rose-700">₹{{ emp.total_pending | number:'1.2-2' }}</td>
-            <td class="p-3 text-center">
-              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200 max-w-[120px] mx-auto">
-                <div class="bg-emerald-500 h-2 rounded-full transition-all duration-300"
-                  [style.width.%]="emp.total_payable > 0 ? (emp.total_paid / emp.total_payable) * 100 : 0"></div>
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="6" class="p-6 text-center text-xs text-slate-400 font-semibold">
-              No employee salary records found.
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+      <div *ngIf="activeAlertTab==='missingBank'">
+        <div *ngIf="dashboard.incompleteBankDetails?.length; else allBanksOk" class="space-y-2">
+          <div *ngFor="let e of dashboard.incompleteBankDetails" class="flex items-center justify-between p-3 rounded-lg bg-rose-50/70 border border-rose-200 text-xs">
+            <div><strong>{{ e.full_name }}</strong> ({{ e.employee_code }}) · {{ e.department }}</div>
+            <span class="text-rose-700 font-semibold">Bank / Account / IFSC Incomplete</span>
+          </div>
+        </div>
+        <ng-template #allBanksOk><p class="text-xs text-emerald-700 py-4 text-center"><i class="pi pi-check-circle mr-1"></i>All employees have complete bank payout details.</p></ng-template>
+      </div>
+
+      <div *ngIf="activeAlertTab==='pendingApprovals'">
+        <div *ngIf="dashboard.pendingApprovals?.length; else noPendingApp" class="space-y-2">
+          <div *ngFor="let r of dashboard.pendingApprovals" class="flex items-center justify-between p-3 rounded-lg bg-blue-50/70 border border-blue-200 text-xs">
+            <div><strong>{{ r.run_code }}</strong> · {{ r.period_label }} · Net Pay: <strong>{{ currencySymbol }}{{ r.total_net_pay | number:'1.2-2' }}</strong></div>
+            <a routerLink="/payroll/payroll-approvals" class="text-blue-700 font-bold hover:underline">Review & Approve →</a>
+          </div>
+        </div>
+        <ng-template #noPendingApp><p class="text-xs text-slate-400 py-4 text-center">No payroll runs pending approval.</p></ng-template>
+      </div>
+
+      <div *ngIf="activeAlertTab==='onHold'">
+        <div *ngIf="dashboard.onHoldEmployees?.length; else noHold" class="space-y-2">
+          <div *ngFor="let e of dashboard.onHoldEmployees" class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+            <div><strong>{{ e.full_name }}</strong> ({{ e.employee_code }}) — Reason: {{ e.hold_reason || 'On Hold' }}</div>
+            <a routerLink="/payroll/employee-salaries" class="text-indigo-700 font-bold hover:underline">Manage →</a>
+          </div>
+        </div>
+        <ng-template #noHold><p class="text-xs text-slate-400 py-4 text-center">No employee salaries are currently on hold.</p></ng-template>
+      </div>
     </div>
   </div>
 </div>

@@ -288,7 +288,7 @@ export class EssDashboard implements OnInit {
         reportingManager: 'N/A'
       });
 
-      if (user.id) {
+      if (user.id && user.companyId) {
         this.employeeManagementService.getEmployeeById(user.id).subscribe({
           next: (emp: any) => {
             if (emp) {
@@ -343,6 +343,10 @@ export class EssDashboard implements OnInit {
   }
 
   loadCelebrationFeeds(): void {
+    if (!this.authService.user()?.companyId) {
+      this.loadingFeeds.set(false);
+      return;
+    }
     this.loadingFeeds.set(true);
     this.employeeManagementService.getEmployees().subscribe({
       next: (employees) => {
@@ -717,6 +721,11 @@ export class EssDashboard implements OnInit {
     // 1.0 EL per month, 0.5 CL per month for current year
     const creditedElCurrentYear = monthsToCount * 1.0;
     const creditedClCurrentYear = monthsToCount * 0.5;
+
+    // Platform-level users without a company context have no company leave balances
+    if (!this.authService.user()?.companyId) {
+      return;
+    }
 
     // Fetch Live Leave Balances from Backend
     this.leaveService.getLeaveBalances(userId).subscribe({

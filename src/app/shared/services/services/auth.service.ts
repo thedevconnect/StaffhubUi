@@ -28,8 +28,11 @@ export class AuthService {
     this.restoreSession();
   }
 
-  login(payload: LoginRequest): Observable<{ message: string }> {
-    return this.http.post<LoginApiResponse>(`${this.apiBase}/api/auth/login`, payload).pipe(
+  login(payload: LoginRequest, rememberMe = true): Observable<{ message: string }> {
+    return this.http.post<LoginApiResponse>(`${this.apiBase}/api/auth/login`, {
+      ...payload,
+      rememberMe,
+    }).pipe(
       tap((response: any) => {
         if (response?.status !== 'success' && response?.statusCode !== 200 && !response?.success) {
           throw new Error(response?.message || 'Login failed');
@@ -37,14 +40,20 @@ export class AuthService {
       }),
       map((response) => {
         const token = response.data.token || '';
+        const storage = rememberMe ? localStorage : sessionStorage;
+        localStorage.removeItem('userToken');
+        sessionStorage.removeItem('userToken');
+        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
+
         if (token) {
-          localStorage.setItem('userToken', token);
+          storage.setItem('userToken', token);
         }
         const decoded = this.decodeToken(token);
         const user = this.toAuthUser(response.data, decoded);
         this._user.set(user);
         this._selectedRoleId.set(user.roles[0]?.roleId ?? '');
-        this.persistSession();
+        this.persistSession(rememberMe);
         return { message: response.message || 'Login successful' };
       }),
     );
@@ -54,7 +63,7 @@ export class AuthService {
     return this.http.post(`${this.apiBase}/api/auth/forgot-password`, { email });
   }
 
-  resetPassword(payload: { email: string; oldPassword?: string; password: string }): Observable<any> {
+  resetPassword(payload: { email: string; otp: string; password: string }): Observable<any> {
     return this.http.post(`${this.apiBase}/api/auth/reset-password`, payload);
   }
 
@@ -62,6 +71,7 @@ export class AuthService {
     this._user.set(null);
     this._selectedRoleId.set(null);
     localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem('userToken');
     sessionStorage.removeItem('userToken');
     localStorage.removeItem('userId');
@@ -73,12 +83,13 @@ export class AuthService {
 
   setSelectedRole(roleId: string): void {
     this._selectedRoleId.set(roleId);
-    this.persistSession();
+    const persistLocal = !!localStorage.getItem('userToken') || !!localStorage.getItem(SESSION_KEY);
+    this.persistSession(persistLocal);
   }
 
   getDashboardRoute(): string {
     const roleId = this.selectedRoleId().toLowerCase();
-    if (roleId === 'hradmin' || roleId === 'hr_admin') {
+    if (roleId === 'hradmin' || roleId === 'hr_admin' || roleId === 'hr' || roleId === 'admin') {
       return '/hradmin/hradmin-dashboard';
     }
     if (roleId === 'superadmin' || roleId === 'super_admin') {
@@ -96,16 +107,20 @@ export class AuthService {
   private restoreSession(): void {
     try {
       const token = localStorage.getItem('userToken') || sessionStorage.getItem('userToken');
-      if (token) {
-        const decoded = this.decodeToken(token);
-        if (decoded?.exp && (decoded.exp * 1000) < Date.now()) {
-          console.warn('⚠️ JWT Session expired after 2 hours. Logging out user.');
-          this.logout();
-          return;
-        }
+      if (!token) {
+        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
+        return;
       }
 
-      const raw = localStorage.getItem(SESSION_KEY);
+      const decoded = this.decodeToken(token);
+      if (decoded?.exp && (decoded.exp * 1000) < Date.now()) {
+        console.warn('⚠️ JWT Session expired. Logging out user.');
+        this.logout();
+        return;
+      }
+
+      const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
       if (!raw) return;
       const session = JSON.parse(raw) as StoredSession;
       if (!session?.user) return;
@@ -113,15 +128,22 @@ export class AuthService {
       this._selectedRoleId.set(session.selectedRoleId || session.user.roles[0]?.roleId || '');
     } catch {
       localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
     }
   }
 
-  private persistSession(): void {
+  private persistSession(persistToLocal = true): void {
     const user = this._user();
     if (!user) return;
     const selectedRoleId = this.selectedRoleId();
     const payload: StoredSession = { user, selectedRoleId };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+    if (persistToLocal) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      sessionStorage.removeItem(SESSION_KEY);
+    } else {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      localStorage.removeItem(SESSION_KEY);
+    }
   }
 
   decodeToken(token: string): JwtPayload | null {
@@ -186,6 +208,15 @@ export class AuthService {
           },
         ];
       }
+    }
+
+    const superAdminIndex = roles.findIndex(
+      (r) => r.roleId === 'super_admin' || r.roleId === 'superadmin'
+    );
+    if (superAdminIndex > -1) {
+      const superRole = roles.splice(superAdminIndex, 1)[0];
+      roles.unshift(superRole);
+      return roles;
     }
 
     const essIndex = roles.findIndex(r => r.roleId === 'ess');

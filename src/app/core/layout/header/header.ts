@@ -173,13 +173,26 @@ export class AppHeader implements OnInit {
   loadHeaderSalary(): void {
     const user = this.authService.user();
     const userId = user?.id;
+    const companyId = user?.companyId;
+    const activeRole = (this.selectedRoleId() || '').toLowerCase();
+
+    // Platform-level Super Admin / Developer accounts without a company context do not have company payroll
+    if (!companyId || activeRole === 'super_admin' || activeRole === 'superadmin' || activeRole === 'developer') {
+      return;
+    }
 
     const today = new Date();
     const month = today.getMonth() + 1;
     const year = today.getFullYear();
     const daysInMonth = new Date(year, month, 0).getDate();
 
-    if (userId) {
+    const rawRoleUpper = String(user?.role || '').toUpperCase();
+    const canViewAllPayroll =
+      rawRoleUpper.includes('HR_ADMIN') ||
+      rawRoleUpper.includes('PAYROLL_ADMIN') ||
+      rawRoleUpper.includes('PAYROLL');
+
+    if (userId && canViewAllPayroll) {
       this.payrollService.getEmployeesPayroll(month, year).subscribe({
         next: (res) => {
           if (res?.success && Array.isArray(res.data)) {
@@ -204,6 +217,8 @@ export class AppHeader implements OnInit {
           this.fetchIndividualSalary(userId, month, year, today.getDate(), daysInMonth);
         }
       });
+    } else if (userId) {
+      this.fetchIndividualSalary(userId, month, year, today.getDate(), daysInMonth);
     } else {
       this.setFallbackSalary(today.getDate(), daysInMonth);
     }
