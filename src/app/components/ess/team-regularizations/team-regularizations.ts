@@ -56,6 +56,7 @@ export class TeamRegularizations implements OnInit {
   ];
 
   columns: TableColumn[] = [
+    { key: 'checkbox', header: '', isVisible: true },
     { key: 'action', header: 'Action' },
     { key: 'employee', header: 'Employee' },
     { key: 'attendanceDate', header: 'Attendance Date', pipe: 'date', pipeArgs: 'dd-MM-yyyy' },
@@ -65,13 +66,6 @@ export class TeamRegularizations implements OnInit {
     { key: 'reason', header: 'Reason' },
     { key: 'status', header: 'Status' },
     { key: 'submittedOn', header: 'Submitted On', pipe: 'date' }
-  ];
-
-  tabs: Tab[] = [
-    { label: 'Pending', value: 'Pending', icon: 'pi pi-clock' },
-    { label: 'Approved', value: 'Approved', icon: 'pi pi-check-circle' },
-    { label: 'Rejected', value: 'Rejected', icon: 'pi pi-times-circle' },
-    { label: 'All', value: 'All', icon: 'pi pi-list' }
   ];
 
   correctionTypes = [
@@ -91,12 +85,32 @@ export class TeamRegularizations implements OnInit {
     { label: 'Other Correction', value: 'Other Correction' }
   ];
 
+  readonly approveQuickRemarks = [
+    'Verified and Approved by Manager',
+    'Approved - Client / Field Duty',
+    'Approved in Bulk'
+  ];
+
+  readonly rejectQuickRemarks = [
+    'Please clarify punch timings',
+    'Insufficient justification provided',
+    'Could not verify attendance discrepancy'
+  ];
+
   requests: any[] = [];
   teamMembers: Array<{ label: string; value: number; employee: any }> = [];
   activeTab = 'Pending';
   typeFilter = 'All';
+  employeeFilter = 'All';
   isLoading = false;
   maxDate: Date = new Date();
+
+  // Multi-select bulk approve/reject state
+  selectedIds = new Set<number>();
+  bulkDrawerVisible = false;
+  bulkActionType: 'Approved' | 'Rejected' = 'Approved';
+  bulkProcessForm: FormGroup;
+  isBulkProcessing = false;
 
   // Process / View Drawer
   detailDrawerVisible = false;
@@ -107,15 +121,22 @@ export class TeamRegularizations implements OnInit {
   isApproving = false;
   isRejecting = false;
 
-  // Add Regularization on Behalf Drawer
+  // Add Regularization on Behalf Drawer (supports single or multiple dates)
   addDrawerVisible = false;
   isSubmittingAdd = false;
+  addDateMode: 'single' | 'multiple' = 'single';
+  selectedMultipleDates: Date[] = [];
   addForm: FormGroup;
   selectedFileName = '';
   selectedFileBase64 = '';
+  bulkAddFailures: Array<{ attendanceDate: string; message: string }> = [];
 
   constructor() {
     this.processForm = this.fb.group({
+      managerRemarks: ['', Validators.required]
+    });
+
+    this.bulkProcessForm = this.fb.group({
       managerRemarks: ['', Validators.required]
     });
 
@@ -148,8 +169,35 @@ export class TeamRegularizations implements OnInit {
     });
   }
 
+  get tabs(): Tab[] {
+    return [
+      { label: 'Pending', value: 'Pending', icon: 'pi pi-clock', count: this.pendingCount },
+      { label: 'Approved', value: 'Approved', icon: 'pi pi-check-circle', count: this.approvedCount },
+      { label: 'Rejected', value: 'Rejected', icon: 'pi pi-times-circle', count: this.rejectedCount },
+      { label: 'All', value: 'All', icon: 'pi pi-list', count: this.requests.length }
+    ];
+  }
+
+  get employeeFilterOptions(): Array<{ label: string; value: string }> {
+    const seen = new Map<string, string>();
+    for (const r of this.requests) {
+      const key = String(r.employeeId || r.employeeName || '');
+      if (key && !seen.has(key)) {
+        const label = r.employeeCode ? `${r.employeeName} (${r.employeeCode})` : r.employeeName;
+        seen.set(key, label);
+      }
+    }
+    const opts = [{ label: 'All Reportees', value: 'All' }];
+    seen.forEach((label, value) => opts.push({ label, value }));
+    return opts;
+  }
+
+  isPending(req: any): boolean {
+    return (req?.status || '').toLowerCase() === 'pending';
+  }
+
   get pendingCount(): number {
-    return this.requests.filter(r => (r.status || '').toLowerCase() === 'pending').length;
+    return this.requests.filter(r => this.isPending(r)).length;
   }
 
   get approvedCount(): number {
@@ -169,7 +217,168 @@ export class TeamRegularizations implements OnInit {
       else if (this.activeTab === 'Rejected') matchesTab = statusLower === 'rejected';
 
       const matchesType = this.typeFilter !== 'All' ? req.correctionType === this.typeFilter : true;
-      return matchesTab && matchesType;
+      const empKey = String(req.employeeId || req.employeeName || '');
+      const matchesEmployee = this.employeeFilter !== 'All' ? empKey === this.employeeFilter : true;
+      return matchesTab && matchesType && matchesEmployee;
+    });
+  }
+
+  // Bulk selection getters & methods
+  get selectableFilteredRequests(): any[] {
+    return this.filteredRequests.filter(r => this.isPending(r));
+  }
+
+  get selectedRequests(): any[] {
+    return this.requests.filter(r => this.selectedIds.has(Number(r.id)) && this.isPending(r));
+  }
+
+  get selectedEmployeeCount(): number {
+    return new Set(this.selectedRequests.map(r => r.employeeId || r.employeeName)).size;
+  }
+
+  get isAllSelected(): boolean {
+    const selectable = this.selectableFilteredRequests;
+    return selectable.length > 0 && selectable.every(r => this.selectedIds.has(Number(r.id)));
+  }
+
+  get isSomeSelected(): boolean {
+    const selectable = this.selectableFilteredRequests;
+    if (selectable.length === 0) return false;
+    const count = selectable.filter(r => this.selectedIds.has(Number(r.id))).length;
+    return count > 0 && count < selectable.length;
+  }
+
+  isSelected(req: any): boolean {
+    return this.selectedIds.has(Number(req?.id));
+  }
+
+  toggleSelectOne(req: any, checked: boolean): void {
+    if (!this.isPending(req)) return;
+    const id = Number(req.id);
+    if (checked) this.selectedIds.add(id);
+    else this.selectedIds.delete(id);
+    this.cdr.markForCheck();
+  }
+
+  toggleSelectAll(checked: boolean): void {
+    const selectable = this.selectableFilteredRequests;
+    if (checked) selectable.forEach(r => this.selectedIds.add(Number(r.id)));
+    else selectable.forEach(r => this.selectedIds.delete(Number(r.id)));
+    this.cdr.markForCheck();
+  }
+
+  clearSelection(): void {
+    this.selectedIds.clear();
+    this.cdr.markForCheck();
+  }
+
+  removeFromSelection(id: number): void {
+    this.selectedIds.delete(Number(id));
+    if (this.selectedRequests.length === 0) {
+      this.bulkDrawerVisible = false;
+    }
+    this.cdr.markForCheck();
+  }
+
+  private pruneInvisibleSelection(): void {
+    const visiblePendingIds = new Set(this.selectableFilteredRequests.map(r => Number(r.id)));
+    Array.from(this.selectedIds).forEach(id => {
+      if (!visiblePendingIds.has(id)) {
+        this.selectedIds.delete(id);
+      }
+    });
+  }
+
+  openBulkActionDrawer(action: 'Approved' | 'Rejected'): void {
+    if (this.selectedRequests.length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'No Selection',
+        detail: 'Please select at least one pending regularization request.'
+      });
+      return;
+    }
+    this.bulkActionType = action;
+    this.bulkProcessForm.reset({
+      managerRemarks: action === 'Approved' ? 'Verified and Approved by Manager' : ''
+    });
+    this.bulkDrawerVisible = true;
+    this.cdr.markForCheck();
+  }
+
+  applyBulkQuickRemark(remark: string): void {
+    this.bulkProcessForm.patchValue({ managerRemarks: remark });
+    this.cdr.markForCheck();
+  }
+
+  submitBulkAction(): void {
+    const selected = this.selectedRequests;
+    if (selected.length === 0) {
+      this.bulkDrawerVisible = false;
+      return;
+    }
+    if (this.bulkProcessForm.invalid) {
+      this.bulkProcessForm.markAllAsTouched();
+      return;
+    }
+
+    const remarks = String(this.bulkProcessForm.value.managerRemarks || '').trim();
+    if (!remarks) {
+      this.bulkProcessForm.get('managerRemarks')?.setErrors({ required: true });
+      this.bulkProcessForm.markAllAsTouched();
+      return;
+    }
+
+    const requestIds = selected.map(r => Number(r.id));
+    this.isBulkProcessing = true;
+    this.cdr.markForCheck();
+
+    this.attendanceService.bulkUpdateRegularizationStatus({
+      requestIds,
+      status: this.bulkActionType,
+      managerRemarks: remarks,
+      actionAs: 'manager'
+    }).subscribe({
+      next: (res: any) => {
+        this.isBulkProcessing = false;
+        this.bulkDrawerVisible = false;
+        this.clearSelection();
+
+        const data = res?.data;
+        const processedCount = data?.processedCount ?? requestIds.length;
+        const failedCount = data?.failedCount ?? 0;
+
+        this.messageService.add({
+          severity: 'success',
+          summary: `Bulk ${this.bulkActionType}`,
+          detail: res?.message || `${processedCount} request(s) ${this.bulkActionType.toLowerCase()} successfully.`
+        });
+
+        if (failedCount > 0 && Array.isArray(data?.failed) && data.failed.length > 0) {
+          const reasons = data.failed
+            .slice(0, 3)
+            .map((f: any) => `#${f.id}: ${f.reason}`)
+            .join(' | ');
+          this.messageService.add({
+            severity: 'warn',
+            summary: `${failedCount} Request(s) Skipped`,
+            detail: reasons,
+            life: 6000
+          });
+        }
+
+        this.notificationService.triggerRefresh();
+        this.loadTeamRequests();
+      },
+      error: (err: any) => {
+        this.isBulkProcessing = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Bulk Action Failed',
+          detail: err?.error?.message || 'Failed to process selected team regularization requests.'
+        });
+        this.cdr.markForCheck();
+      }
     });
   }
 
@@ -194,12 +403,12 @@ export class TeamRegularizations implements OnInit {
   loadTeamRequests(): void {
     this.isLoading = true;
     this.cdr.markForCheck();
-    this.attendanceService.getTeamRegularizations(1, 200, 'All', '').subscribe({
+    this.attendanceService.getTeamRegularizations(1, 500, 'All', '').subscribe({
       next: (res: any) => {
         const items = Array.isArray(res) ? res : (res?.data || []);
         this.requests = items.map((item: any) => ({
-          id: item.id,
-          employeeId: item.employeeId || item.employee_id,
+          id: Number(item.id),
+          employeeId: Number(item.employeeId || item.employee_id || 0),
           employeeName: item.employeeName || item.employee_name || 'Employee',
           employeeCode: item.employeeCode || item.employee_code || '',
           department: item.department || 'Team',
@@ -216,6 +425,7 @@ export class TeamRegularizations implements OnInit {
           approvedByName: item.approvedByName || item.approved_by_name || '',
           attachmentUrl: item.attachmentUrl || item.attachment_url || null
         }));
+        this.pruneInvisibleSelection();
         this.isLoading = false;
         this.cdr.markForCheck();
       },
@@ -230,13 +440,43 @@ export class TeamRegularizations implements OnInit {
 
   onTabChange(tab: string): void {
     this.activeTab = tab;
+    this.pruneInvisibleSelection();
+    this.cdr.markForCheck();
+  }
+
+  onFilterChange(): void {
+    this.pruneInvisibleSelection();
     this.cdr.markForCheck();
   }
 
   clearFilters(): void {
     this.activeTab = 'Pending';
     this.typeFilter = 'All';
+    this.employeeFilter = 'All';
+    this.clearSelection();
     this.loadTeamRequests();
+  }
+
+  setAddDateMode(mode: 'single' | 'multiple'): void {
+    this.addDateMode = mode;
+    this.bulkAddFailures = [];
+    const dateCtrl = this.addForm.get('attendanceDate');
+    if (mode === 'multiple') {
+      dateCtrl?.clearValidators();
+      const existingSingle = dateCtrl?.value;
+      if (this.selectedMultipleDates.length === 0 && existingSingle instanceof Date && !isNaN(existingSingle.getTime())) {
+        this.selectedMultipleDates = [existingSingle];
+      }
+    } else {
+      dateCtrl?.setValidators([Validators.required]);
+    }
+    dateCtrl?.updateValueAndValidity();
+    this.cdr.markForCheck();
+  }
+
+  removeMultipleDate(idx: number): void {
+    this.selectedMultipleDates = this.selectedMultipleDates.filter((_, i) => i !== idx);
+    this.cdr.markForCheck();
   }
 
   openAddDrawer(preselectedEmployeeId: number | null = null, preselectedDate?: Date): void {
@@ -246,6 +486,12 @@ export class TeamRegularizations implements OnInit {
     defaultOut.setHours(19, 0, 0, 0);
 
     const targetDate = preselectedDate && !isNaN(preselectedDate.getTime()) ? preselectedDate : new Date();
+    this.addDateMode = 'single';
+    this.selectedMultipleDates = [];
+    this.bulkAddFailures = [];
+    this.addForm.get('attendanceDate')?.setValidators([Validators.required]);
+    this.addForm.get('attendanceDate')?.updateValueAndValidity();
+
     this.addForm.reset({
       employeeId: preselectedEmployeeId,
       attendanceDate: targetDate,
@@ -275,7 +521,19 @@ export class TeamRegularizations implements OnInit {
     }
   }
 
+  private formatYMD(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  private combineDateAndTime(dateStr: string, timeVal: Date): string {
+    const t = new Date(timeVal);
+    const hh = String(t.getHours()).padStart(2, '0');
+    const mm = String(t.getMinutes()).padStart(2, '0');
+    return `${dateStr} ${hh}:${mm}:00`;
+  }
+
   submitAddRegularization(): void {
+    this.bulkAddFailures = [];
     if (this.addForm.invalid) {
       this.addForm.markAllAsTouched();
       this.messageService.add({ severity: 'error', summary: 'Validation Error', detail: 'Please complete all required fields.' });
@@ -283,22 +541,80 @@ export class TeamRegularizations implements OnInit {
     }
 
     const val = this.addForm.getRawValue();
-    const dt = new Date(val.attendanceDate);
-    const formattedDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 
-    const combineDateAndTime = (dateStr: string, timeVal: Date) => {
-      const t = new Date(timeVal);
-      const hh = String(t.getHours()).padStart(2, '0');
-      const mm = String(t.getMinutes()).padStart(2, '0');
-      return `${dateStr} ${hh}:${mm}:00`;
-    };
+    if (this.addDateMode === 'multiple') {
+      const validDates = (this.selectedMultipleDates || []).filter(d => d instanceof Date && !isNaN(d.getTime()));
+      if (validDates.length === 0) {
+        this.messageService.add({ severity: 'error', summary: 'Validation Error', detail: 'Please select at least one attendance date.' });
+        return;
+      }
+
+      const entries = validDates
+        .sort((a, b) => a.getTime() - b.getTime())
+        .map(d => {
+          const dateStr = this.formatYMD(d);
+          return {
+            attendanceDate: dateStr,
+            correctionType: val.correctionType,
+            checkIn: this.combineDateAndTime(dateStr, val.checkIn),
+            checkOut: this.combineDateAndTime(dateStr, val.checkOut),
+            reason: val.reason,
+            attachmentUrl: this.selectedFileBase64 || null
+          };
+        });
+
+      this.isSubmittingAdd = true;
+      this.cdr.markForCheck();
+
+      this.attendanceService.submitBulkRegularizations({
+        employeeId: val.employeeId,
+        entries,
+        autoApprove: !!val.autoApprove,
+        managerRemarks: val.managerRemarks || 'Added & Approved by Reporting Manager'
+      }).subscribe({
+        next: (res: any) => {
+          this.isSubmittingAdd = false;
+          const failed = res?.data?.failed || [];
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: res?.message || `${entries.length} regularization request(s) submitted.`
+          });
+          this.notificationService.triggerRefresh();
+          this.loadTeamRequests();
+
+          if (failed.length > 0) {
+            this.bulkAddFailures = failed;
+            const failedSet = new Set(failed.map((f: any) => f.attendanceDate));
+            this.selectedMultipleDates = validDates.filter(d => failedSet.has(this.formatYMD(d)));
+          } else {
+            this.addDrawerVisible = false;
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err: any) => {
+          this.isSubmittingAdd = false;
+          this.bulkAddFailures = err?.error?.data?.failed || [];
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err?.error?.message || 'Failed to submit bulk regularization.'
+          });
+          this.cdr.markForCheck();
+        }
+      });
+      return;
+    }
+
+    const dt = new Date(val.attendanceDate);
+    const formattedDate = this.formatYMD(dt);
 
     const payload = {
       employeeId: val.employeeId,
       attendanceDate: formattedDate,
       correctionType: val.correctionType,
-      checkIn: combineDateAndTime(formattedDate, val.checkIn),
-      checkOut: combineDateAndTime(formattedDate, val.checkOut),
+      checkIn: this.combineDateAndTime(formattedDate, val.checkIn),
+      checkOut: this.combineDateAndTime(formattedDate, val.checkOut),
       reason: val.reason,
       attachmentUrl: this.selectedFileBase64 || null,
       autoApprove: !!val.autoApprove,
@@ -352,11 +668,12 @@ export class TeamRegularizations implements OnInit {
     else this.isRejecting = true;
     this.cdr.markForCheck();
 
-    const remarks = this.processForm.value.managerRemarks;
+    const remarks = String(this.processForm.value.managerRemarks || '').trim();
     this.attendanceService
       .updateRegularizationStatus(this.selectedRequest.id, status, undefined, remarks, 'manager')
       .subscribe({
         next: () => {
+          this.selectedIds.delete(Number(this.selectedRequest.id));
           this.isApproving = false;
           this.isRejecting = false;
           this.detailDrawerVisible = false;

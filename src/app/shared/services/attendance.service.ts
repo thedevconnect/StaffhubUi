@@ -135,6 +135,28 @@ export class AttendanceService {
     return this.http.post<any>(`${this.apiBase}/api/attendance-regularization`, data);
   }
 
+  submitBulkRegularizations(data: {
+    entries?: Array<{
+      attendanceDate: string;
+      correctionType: string;
+      checkIn: string;
+      checkOut: string;
+      reason: string;
+      attachmentUrl?: string | null;
+    }>;
+    dates?: string[];
+    correctionType?: string;
+    checkIn?: string;
+    checkOut?: string;
+    reason?: string;
+    attachmentUrl?: string | null;
+    employeeId?: number;
+    autoApprove?: boolean;
+    managerRemarks?: string;
+  }): Observable<any> {
+    return this.http.post<any>(`${this.apiBase}/api/attendance-regularization/bulk`, data);
+  }
+
   getMyRegularizations(): Observable<any> {
     return this.http.get<any>(`${this.apiBase}/api/attendance-regularization/my-requests`);
   }
@@ -173,6 +195,16 @@ export class AttendanceService {
       managerRemarks,
       actionAs
     });
+  }
+
+  bulkUpdateRegularizationStatus(payload: {
+    requestIds: number[];
+    status: 'Approved' | 'Rejected';
+    hrRemarks?: string;
+    managerRemarks?: string;
+    actionAs?: 'manager' | 'hr';
+  }): Observable<any> {
+    return this.http.put<any>(`${this.apiBase}/api/attendance-regularization/bulk-status`, payload);
   }
 
   getRegularizationHistory(id: number | string): Observable<any> {

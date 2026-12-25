@@ -12,17 +12,22 @@
 
 <div class="space-y-6">
   <!-- Title & Filter Bar -->
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
     <div>
       <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Team Attendance Regularization</h2>
       <p class="text-xs text-slate-500 mt-0.5">
-        Approve or reject regularization requests from your direct reportees, or regularize attendance on their behalf.
+        Approve or reject regularization requests individually or in bulk for your direct reportees.
       </p>
     </div>
 
-    <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-2 shadow-2xs">
-      <p-select [options]="correctionTypes" [(ngModel)]="typeFilter" optionLabel="label" optionValue="value"
-        placeholder="Correction Type" class="w-44 text-xs"></p-select>
+    <div class="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl p-2 shadow-2xs">
+      <p-select [options]="employeeFilterOptions" [(ngModel)]="employeeFilter" (ngModelChange)="onFilterChange()"
+        optionLabel="label" optionValue="value" [filter]="true" filterBy="label"
+        placeholder="Filter Reportee" class="w-48 text-xs"></p-select>
+
+      <p-select [options]="correctionTypes" [(ngModel)]="typeFilter" (ngModelChange)="onFilterChange()"
+        optionLabel="label" optionValue="value" placeholder="Correction Type" class="w-44 text-xs"></p-select>
+
       <p-button (click)="clearFilters()" label="Reset" icon="pi pi-filter-slash" [outlined]="true"
         styleClass="p-button-sm p-button-secondary rounded-lg text-xs"></p-button>
     </div>
@@ -83,6 +88,9 @@
       [showExport]="true"
       exportFileName="Team_Regularizations"
       (refresh)="loadTeamRequests()"
+      [headerCheckbox]="headerCheckboxTpl"
+      [customTemplate]="checkboxCellTpl"
+      [headerExtraTemplate]="bulkToolbarTpl"
       [cellTemplates]="{
         employee: employeeTpl,
         reason: reasonTpl,
@@ -93,6 +101,93 @@
       emptyIcon="pi pi-inbox">
     </app-table-template>
   </div>
+
+  <!-- Header Select-All Checkbox -->
+  <ng-template #headerCheckboxTpl>
+    <div class="flex items-center justify-center">
+      <input
+        type="checkbox"
+        class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        [checked]="isAllSelected"
+        [indeterminate]="isSomeSelected"
+        [disabled]="selectableFilteredRequests.length === 0"
+        (change)="toggleSelectAll($any($event.target).checked)"
+        [title]="selectableFilteredRequests.length > 0 ? 'Select all ' + selectableFilteredRequests.length + ' pending team requests' : 'No pending requests to select'"
+        aria-label="Select all pending team regularization requests" />
+    </div>
+  </ng-template>
+
+  <!-- Row Checkbox -->
+  <ng-template #checkboxCellTpl let-item="item">
+    <div class="flex items-center justify-center">
+      <input
+        *ngIf="isPending(item); else nonSelectableTpl"
+        type="checkbox"
+        class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+        [checked]="isSelected(item)"
+        (change)="toggleSelectOne(item, $any($event.target).checked)"
+        [attr.aria-label]="'Select regularization #' + item.id + ' for ' + item.employeeName" />
+      <ng-template #nonSelectableTpl>
+        <span class="text-slate-300 text-xs select-none" title="Already processed">—</span>
+      </ng-template>
+    </div>
+  </ng-template>
+
+  <!-- Bulk Action Toolbar -->
+  <ng-template #bulkToolbarTpl>
+    <div *ngIf="selectedRequests.length > 0"
+      class="mb-3 rounded-xl border border-indigo-200 bg-indigo-50/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white text-xs font-bold">
+          {{ selectedRequests.length }}
+        </span>
+        <div class="text-xs sm:text-sm">
+          <span class="font-bold text-indigo-950">{{ selectedRequests.length }} request(s) selected</span>
+          <span class="text-indigo-700 font-medium"> across {{ selectedEmployeeCount }} team member(s)</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <p-button
+          (click)="openBulkActionDrawer('Approved')"
+          [label]="'Approve Selected (' + selectedRequests.length + ')'"
+          icon="pi pi-check-circle"
+          severity="success"
+          size="small"
+          styleClass="rounded-lg text-xs font-bold shadow-xs"></p-button>
+
+        <p-button
+          (click)="openBulkActionDrawer('Rejected')"
+          [label]="'Reject Selected (' + selectedRequests.length + ')'"
+          icon="pi pi-times-circle"
+          severity="danger"
+          [outlined]="true"
+          size="small"
+          styleClass="rounded-lg text-xs font-bold bg-white"></p-button>
+
+        <p-button
+          (click)="clearSelection()"
+          label="Clear"
+          icon="pi pi-times"
+          severity="secondary"
+          [text]="true"
+          size="small"
+          styleClass="text-xs font-semibold"></p-button>
+      </div>
+    </div>
+
+    <div *ngIf="selectedRequests.length === 0 && selectableFilteredRequests.length > 1"
+      class="mb-3 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+      <div class="flex items-center gap-2">
+        <i class="pi pi-info-circle text-indigo-500"></i>
+        <span>Select multiple team requests using checkboxes to approve or reject together.</span>
+      </div>
+      <button type="button" (click)="toggleSelectAll(true)"
+        class="text-indigo-600 hover:text-indigo-800 font-bold cursor-pointer">
+        Select All Pending ({{ selectableFilteredRequests.length }})
+      </button>
+    </div>
+  </ng-template>
 
   <ng-template #employeeTpl let-item>
     <div class="flex items-center gap-2.5">
@@ -128,17 +223,108 @@
   <ng-template #actionsTpl let-item>
     <div class="flex items-center justify-center gap-1.5">
       <p-button (click)="openDetailDrawer(item)"
-        [icon]="(item.status || '').toLowerCase() === 'pending' ? 'pi pi-check-square' : 'pi pi-eye'"
+        [icon]="isPending(item) ? 'pi pi-check-square' : 'pi pi-eye'"
         [text]="true" [rounded]="true"
-        [severity]="(item.status || '').toLowerCase() === 'pending' ? 'primary' : 'info'"
+        [severity]="isPending(item) ? 'primary' : 'info'"
         size="small"
-        [pTooltip]="(item.status || '').toLowerCase() === 'pending' ? 'Approve / Reject' : 'View Details'"
+        [pTooltip]="isPending(item) ? 'Approve / Reject' : 'View Details'"
         tooltipPosition="top"></p-button>
       <p-button (click)="viewHistory(item)" icon="pi pi-history" [text]="true" [rounded]="true" severity="secondary"
         size="small" pTooltip="View History" tooltipPosition="top"></p-button>
     </div>
   </ng-template>
 </div>
+
+<!-- Bulk Approve / Reject Drawer (Reporting Manager) -->
+<p-drawer [(visible)]="bulkDrawerVisible" position="right" [modal]="true"
+  [style]="{ width: '100%', maxWidth: '560px' }" styleClass="modern-drawer">
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl flex items-center justify-center"
+        [ngClass]="bulkActionType === 'Approved' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'">
+        <i class="pi" [ngClass]="bulkActionType === 'Approved' ? 'pi-check-circle' : 'pi-times-circle'"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">
+          Bulk {{ bulkActionType === 'Approved' ? 'Approve' : 'Reject' }} Team Requests
+        </h3>
+        <p class="text-xs text-slate-400">
+          {{ selectedRequests.length }} request(s) across {{ selectedEmployeeCount }} team member(s)
+        </p>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <div class="flex flex-col gap-5 pt-3 pb-10">
+      <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Selected Requests</label>
+          <span class="text-[11px] font-semibold text-indigo-600">{{ selectedRequests.length }} item(s)</span>
+        </div>
+
+        <div class="max-h-60 overflow-y-auto divide-y divide-slate-100 pr-1">
+          <div *ngFor="let req of selectedRequests" class="py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="h-8 w-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold shrink-0">
+                {{ getInitials(req.employeeName) }}
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-800 truncate">{{ req.employeeName }}</p>
+                <p class="text-[11px] text-slate-500">
+                  {{ req.attendanceDate | date:'dd MMM yyyy' }} • {{ req.correctionType }}
+                </p>
+              </div>
+            </div>
+            <button type="button" (click)="removeFromSelection(req.id)" title="Remove from batch"
+              class="h-7 w-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer shrink-0">
+              <i class="pi pi-times text-xs"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form [formGroup]="bulkProcessForm" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <label class="text-[10px] font-bold text-slate-500 uppercase block">
+          Manager Remarks (applied to all selected) <span class="text-rose-500">*</span>
+        </label>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            *ngFor="let chip of (bulkActionType === 'Approved' ? approveQuickRemarks : rejectQuickRemarks)"
+            type="button"
+            (click)="applyBulkQuickRemark(chip)"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 text-slate-600 transition cursor-pointer">
+            {{ chip }}
+          </button>
+        </div>
+
+        <textarea formControlName="managerRemarks" rows="3"
+          [placeholder]="bulkActionType === 'Approved' ? 'Enter approval notes...' : 'Enter rejection reason...'"
+          class="w-full rounded-xl border border-slate-200 p-3 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+
+        <small *ngIf="bulkProcessForm.get('managerRemarks')?.invalid && bulkProcessForm.get('managerRemarks')?.touched"
+          class="text-rose-500 text-xs block">
+          Manager remarks are required.
+        </small>
+      </form>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="flex items-center justify-between w-full pt-3 border-t border-slate-100">
+      <p-button (click)="bulkDrawerVisible = false" label="Cancel" [disabled]="isBulkProcessing"
+        styleClass="p-button-text p-button-secondary text-xs"></p-button>
+      <p-button
+        (click)="submitBulkAction()"
+        [label]="(bulkActionType === 'Approved' ? 'Approve All (' : 'Reject All (') + selectedRequests.length + ')'"
+        [icon]="bulkActionType === 'Approved' ? 'pi pi-check' : 'pi pi-times'"
+        [loading]="isBulkProcessing"
+        [severity]="bulkActionType === 'Approved' ? 'success' : 'danger'"
+        styleClass="rounded-xl px-4 py-2 text-xs font-bold"></p-button>
+    </div>
+  </ng-template>
+</p-drawer>
 
 <!-- Add Regularization on Behalf Drawer -->
 <p-drawer [(visible)]="addDrawerVisible" position="right" [modal]="true"
@@ -150,13 +336,27 @@
       </div>
       <div>
         <h3 class="text-base font-bold text-slate-900">Regularize Team Attendance</h3>
-        <p class="text-xs text-slate-400">Add & regularize attendance for a direct reportee</p>
+        <p class="text-xs text-slate-400">Add single or multiple attendance dates for a direct reportee</p>
       </div>
     </div>
   </ng-template>
 
   <ng-template pTemplate="content">
     <form [formGroup]="addForm" class="space-y-4 pt-3 pb-10">
+      <!-- Single vs Multiple Mode Switcher -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
+        <button type="button" (click)="setAddDateMode('single')"
+          class="py-2 rounded-lg text-xs font-bold transition cursor-pointer"
+          [ngClass]="addDateMode === 'single' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          <i class="pi pi-calendar mr-1"></i> Single Date
+        </button>
+        <button type="button" (click)="setAddDateMode('multiple')"
+          class="py-2 rounded-lg text-xs font-bold transition cursor-pointer"
+          [ngClass]="addDateMode === 'multiple' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          <i class="pi pi-calendar-plus mr-1"></i> Multiple Dates
+        </button>
+      </div>
+
       <div class="space-y-1.5">
         <label class="text-xs font-bold text-slate-700">Team Member <span class="text-rose-500">*</span></label>
         <p-select [options]="teamMembers" formControlName="employeeId" optionLabel="label" optionValue="value"
@@ -167,10 +367,17 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-1.5">
+        <div class="space-y-1.5" *ngIf="addDateMode === 'single'">
           <label class="text-xs font-bold text-slate-700">Attendance Date <span class="text-rose-500">*</span></label>
           <p-datepicker formControlName="attendanceDate" [maxDate]="maxDate" dateFormat="yy-mm-dd" [showIcon]="true"
             appendTo="body" class="w-full"></p-datepicker>
+        </div>
+
+        <div class="space-y-1.5" *ngIf="addDateMode === 'multiple'">
+          <label class="text-xs font-bold text-slate-700">Select Dates <span class="text-rose-500">*</span></label>
+          <p-datepicker [(ngModel)]="selectedMultipleDates" [ngModelOptions]="{ standalone: true }"
+            selectionMode="multiple" [maxDate]="maxDate" dateFormat="yy-mm-dd" [showIcon]="true"
+            placeholder="Pick multiple dates" appendTo="body" class="w-full"></p-datepicker>
         </div>
 
         <div class="space-y-1.5">
@@ -178,6 +385,32 @@
           <p-select [options]="applyCorrectionTypes" formControlName="correctionType" optionLabel="label" optionValue="value"
             appendTo="body" class="w-full"></p-select>
         </div>
+      </div>
+
+      <!-- Selected Multiple Dates Chips -->
+      <div *ngIf="addDateMode === 'multiple' && selectedMultipleDates.length > 0"
+        class="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 space-y-2">
+        <div class="text-[11px] font-bold text-indigo-800">{{ selectedMultipleDates.length }} date(s) selected:</div>
+        <div class="flex flex-wrap gap-1.5">
+          <span *ngFor="let dt of selectedMultipleDates; let i = index"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-indigo-200 text-xs font-semibold text-indigo-700">
+            {{ dt | date:'dd MMM yyyy' }}
+            <button type="button" (click)="removeMultipleDate(i)" class="hover:text-rose-600 cursor-pointer">
+              <i class="pi pi-times text-[10px]"></i>
+            </button>
+          </span>
+        </div>
+      </div>
+
+      <!-- Validation failures from partial bulk submit -->
+      <div *ngIf="bulkAddFailures.length > 0"
+        class="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-1 text-xs text-rose-700">
+        <p class="font-bold">Some dates could not be processed:</p>
+        <ul class="list-disc pl-4 space-y-0.5">
+          <li *ngFor="let f of bulkAddFailures">
+            <span class="font-semibold">{{ f.attendanceDate }}:</span> {{ f.message }}
+          </li>
+        </ul>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -215,7 +448,9 @@
   <ng-template pTemplate="footer">
     <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
       <p-button label="Cancel" (click)="addDrawerVisible = false" styleClass="p-button-text p-button-secondary text-xs"></p-button>
-      <p-button label="Submit Regularization" icon="pi pi-check" (click)="submitAddRegularization()"
+      <p-button
+        [label]="addDateMode === 'multiple' ? 'Submit ' + (selectedMultipleDates.length || '') + ' Regularizations' : 'Submit Regularization'"
+        icon="pi pi-check" (click)="submitAddRegularization()"
         [loading]="isSubmittingAdd" styleClass="rounded-xl text-xs font-bold"></p-button>
     </div>
   </ng-template>
@@ -280,7 +515,7 @@
         </a>
       </div>
 
-      <form [formGroup]="processForm" *ngIf="(selectedRequest.status || '').toLowerCase() === 'pending'"
+      <form [formGroup]="processForm" *ngIf="isPending(selectedRequest)"
         class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
         <label class="text-[10px] font-bold text-slate-500 uppercase block">
           Manager Remarks <span class="text-rose-500">*</span>
@@ -294,7 +529,7 @@
         </small>
       </form>
 
-      <div *ngIf="(selectedRequest.status || '').toLowerCase() !== 'pending'"
+      <div *ngIf="!isPending(selectedRequest)"
         class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
         <label class="text-[10px] font-bold text-slate-400 uppercase block">Decision Remarks</label>
         <p class="text-xs font-semibold text-slate-700">Processed By: {{ selectedRequest.approvedByName || 'Manager/HR' }}</p>
@@ -308,7 +543,7 @@
   <ng-template pTemplate="footer">
     <div class="flex items-center justify-between w-full pt-3 border-t border-slate-100" *ngIf="selectedRequest">
       <p-button (click)="detailDrawerVisible = false" label="Close" styleClass="p-button-text p-button-secondary text-xs"></p-button>
-      <div class="flex items-center gap-2" *ngIf="(selectedRequest.status || '').toLowerCase() === 'pending'">
+      <div class="flex items-center gap-2" *ngIf="isPending(selectedRequest)">
         <p-button (click)="processRequest('Rejected')" label="Reject" icon="pi pi-times" [loading]="isRejecting"
           [disabled]="isApproving" styleClass="p-button-danger rounded-xl px-4 py-2 text-xs font-bold"></p-button>
         <p-button (click)="processRequest('Approved')" label="Approve" icon="pi pi-check" [loading]="isApproving"
