@@ -47,6 +47,7 @@ export class ApprovalAttendanceRegularization implements OnInit {
   ];
 
   columns: TableColumn[] = [
+    { key: 'checkbox', header: '', isVisible: true },
     { key: 'action', header: 'Action' },
     { key: 'employee', header: 'Employee' },
     { key: 'attendanceDate', header: 'Attendance Date', pipe: 'date', pipeArgs: 'dd-MM-yyyy' },
@@ -62,21 +63,28 @@ export class ApprovalAttendanceRegularization implements OnInit {
   requests: any[] = [];
 
   // Filter bindings
-  activeTab: string = 'All';
+  activeTab: string = 'Pending';
   typeFilter: string = 'All';
+  employeeFilter: string = 'All';
 
-  tabs: Tab[] = [
-    { label: 'Pending', value: 'Pending', icon: 'pi pi-clock' },
-    { label: 'HR Fallback (No Mgr)', value: 'HR_FALLBACK', icon: 'pi pi-shield' },
-    { label: 'Approved', value: 'Approved', icon: 'pi pi-check-circle' },
-    { label: 'Rejected', value: 'Rejected', icon: 'pi pi-times-circle' },
-    { label: 'All', value: 'All', icon: 'pi pi-list' }
+  // Multi-select state for bulk approve/reject
+  selectedIds = new Set<number>();
+  bulkDrawerVisible: boolean = false;
+  bulkActionType: 'Approved' | 'Rejected' = 'Approved';
+  bulkProcessForm: FormGroup;
+  isBulkProcessing: boolean = false;
+
+  readonly approveQuickRemarks = [
+    'Verified and Approved',
+    'Approved - Client / Field Work',
+    'Approved in Bulk'
   ];
 
-  onTabChange(tab: string) {
-    this.activeTab = tab;
-    this.cdr.markForCheck();
-  }
+  readonly rejectQuickRemarks = [
+    'Insufficient justification provided',
+    'Please verify punch timings and resubmit',
+    'Attendance discrepancy could not be verified'
+  ];
 
   // Drawer states
   detailDrawerVisible: boolean = false;
@@ -119,6 +127,53 @@ export class ApprovalAttendanceRegularization implements OnInit {
     this.processForm = this.fb.group({
       hrRemarks: ['', Validators.required]
     });
+    this.bulkProcessForm = this.fb.group({
+      hrRemarks: ['', Validators.required]
+    });
+  }
+
+  get tabs(): Tab[] {
+    const pending = this.requests.filter(r => this.isPending(r)).length;
+    const hrFallback = this.requests.filter(r => this.isPending(r) && r.reportingManagerAvailable === false).length;
+    const approved = this.requests.filter(r => (r.status || '').toLowerCase() === 'approved').length;
+    const rejected = this.requests.filter(r => (r.status || '').toLowerCase() === 'rejected').length;
+
+    return [
+      { label: 'Pending', value: 'Pending', icon: 'pi pi-clock', count: pending },
+      { label: 'HR Fallback (No Mgr)', value: 'HR_FALLBACK', icon: 'pi pi-shield', count: hrFallback },
+      { label: 'Approved', value: 'Approved', icon: 'pi pi-check-circle', count: approved },
+      { label: 'Rejected', value: 'Rejected', icon: 'pi pi-times-circle', count: rejected },
+      { label: 'All', value: 'All', icon: 'pi pi-list', count: this.requests.length }
+    ];
+  }
+
+  get employeeOptions(): Array<{ label: string; value: string }> {
+    const seen = new Map<string, string>();
+    for (const r of this.requests) {
+      const key = String(r.employeeId || r.employeeName || '');
+      if (key && !seen.has(key)) {
+        const label = r.employeeCode ? `${r.employeeName} (${r.employeeCode})` : r.employeeName;
+        seen.set(key, label);
+      }
+    }
+    const opts = [{ label: 'All Employees', value: 'All' }];
+    seen.forEach((label, value) => opts.push({ label, value }));
+    return opts;
+  }
+
+  onTabChange(tab: string) {
+    this.activeTab = tab;
+    this.pruneInvisibleSelection();
+    this.cdr.markForCheck();
+  }
+
+  onFilterChange() {
+    this.pruneInvisibleSelection();
+    this.cdr.markForCheck();
+  }
+
+  isPending(req: any): boolean {
+    return (req?.status || '').toLowerCase() === 'pending';
   }
 
   parseDatetime(val: any): Date | null {
@@ -131,13 +186,16 @@ export class ApprovalAttendanceRegularization implements OnInit {
 
   loadCompanyRequests() {
     this.isLoading = true;
-    this.attendanceService.getCompanyRegularizations(1, 100, '', '').subscribe({
+    this.cdr.markForCheck();
+    this.attendanceService.getCompanyRegularizations(1, 500, '', '').subscribe({
       next: (response: any) => {
         const items = Array.isArray(response) ? response : (response?.data || []);
         if (items && items.length > 0) {
           this.requests = items.map((item: any) => ({
-            id: item.id || item.regularizationId || 'REG-ID',
+            id: Number(item.id || item.regularizationId),
+            employeeId: Number(item.employeeId || item.employee_id || 0),
             employeeName: item.employee_name || item.employeeName || 'Employee',
+            employeeCode: item.employee_code || item.employeeCode || '',
             department: item.department_name || item.department || 'Staff',
             attendanceDate: item.attendanceDate || item.attendance_date,
             correctionType: item.correctionType || item.correction_type || 'Punch Correction',
@@ -150,26 +208,31 @@ export class ApprovalAttendanceRegularization implements OnInit {
             hrRemarks: item.hrRemarks || item.hr_remarks || '',
             approvedByName: item.approved_by_name || item.approvedByName || '',
             attachmentUrl: item.attachmentUrl || item.attachment_url || null,
-            reportingManagerName: item.reporting_manager_name || null,
+            reportingManagerName: item.reporting_manager_name || item.reportingManagerName || null,
             reportingManagerAvailable: item.reporting_manager_available,
             managerUnavailableReason: item.manager_unavailable_reason || null
           }));
         } else {
-          // If the backend returns no records, we clear the array so that local table updates correctly
           this.requests = [];
         }
+        this.pruneInvisibleSelection();
         this.isLoading = false;
         this.cdr.markForCheck();
       },
-      error: () => {
-        // Fallback to local mock data silently
+      error: (err: any) => {
         this.isLoading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err?.error?.message || 'Failed to load regularization requests.'
+        });
         this.cdr.markForCheck();
       }
     });
   }
 
   onStatusFilterChange() {
+    this.pruneInvisibleSelection();
     this.cdr.markForCheck();
   }
 
@@ -192,14 +255,185 @@ export class ApprovalAttendanceRegularization implements OnInit {
       }
 
       const matchesType = this.typeFilter !== 'All' ? req.correctionType === this.typeFilter : true;
+      const empKey = String(req.employeeId || req.employeeName || '');
+      const matchesEmployee = this.employeeFilter !== 'All' ? empKey === this.employeeFilter : true;
 
-      return matchesTab && matchesType;
+      return matchesTab && matchesType && matchesEmployee;
+    });
+  }
+
+  // Bulk Selection helpers
+  get selectableFilteredRequests(): any[] {
+    return this.filteredRequests.filter(r => this.isPending(r));
+  }
+
+  get selectedRequests(): any[] {
+    return this.requests.filter(r => this.selectedIds.has(Number(r.id)) && this.isPending(r));
+  }
+
+  get selectedEmployeeCount(): number {
+    const uniqueEmps = new Set(
+      this.selectedRequests.map(r => r.employeeId || r.employeeName)
+    );
+    return uniqueEmps.size;
+  }
+
+  get isAllSelected(): boolean {
+    const selectable = this.selectableFilteredRequests;
+    return selectable.length > 0 && selectable.every(r => this.selectedIds.has(Number(r.id)));
+  }
+
+  get isSomeSelected(): boolean {
+    const selectable = this.selectableFilteredRequests;
+    if (selectable.length === 0) return false;
+    const count = selectable.filter(r => this.selectedIds.has(Number(r.id))).length;
+    return count > 0 && count < selectable.length;
+  }
+
+  isSelected(req: any): boolean {
+    return this.selectedIds.has(Number(req?.id));
+  }
+
+  toggleSelectOne(req: any, checked: boolean): void {
+    if (!this.isPending(req)) return;
+    const id = Number(req.id);
+    if (checked) {
+      this.selectedIds.add(id);
+    } else {
+      this.selectedIds.delete(id);
+    }
+    this.cdr.markForCheck();
+  }
+
+  toggleSelectAll(checked: boolean): void {
+    const selectable = this.selectableFilteredRequests;
+    if (checked) {
+      selectable.forEach(r => this.selectedIds.add(Number(r.id)));
+    } else {
+      selectable.forEach(r => this.selectedIds.delete(Number(r.id)));
+    }
+    this.cdr.markForCheck();
+  }
+
+  clearSelection(): void {
+    this.selectedIds.clear();
+    this.cdr.markForCheck();
+  }
+
+  removeFromSelection(id: number): void {
+    this.selectedIds.delete(Number(id));
+    if (this.selectedRequests.length === 0) {
+      this.bulkDrawerVisible = false;
+    }
+    this.cdr.markForCheck();
+  }
+
+  private pruneInvisibleSelection(): void {
+    const visiblePendingIds = new Set(this.selectableFilteredRequests.map(r => Number(r.id)));
+    Array.from(this.selectedIds).forEach(id => {
+      if (!visiblePendingIds.has(id)) {
+        this.selectedIds.delete(id);
+      }
+    });
+  }
+
+  openBulkActionDrawer(action: 'Approved' | 'Rejected'): void {
+    if (this.selectedRequests.length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'No Selection',
+        detail: 'Please select at least one pending regularization request.'
+      });
+      return;
+    }
+    this.bulkActionType = action;
+    this.bulkProcessForm.reset({
+      hrRemarks: action === 'Approved' ? 'Verified and Approved' : ''
+    });
+    this.bulkDrawerVisible = true;
+    this.cdr.markForCheck();
+  }
+
+  applyBulkQuickRemark(remark: string): void {
+    this.bulkProcessForm.patchValue({ hrRemarks: remark });
+    this.cdr.markForCheck();
+  }
+
+  submitBulkAction(): void {
+    const selected = this.selectedRequests;
+    if (selected.length === 0) {
+      this.bulkDrawerVisible = false;
+      return;
+    }
+    if (this.bulkProcessForm.invalid) {
+      this.bulkProcessForm.markAllAsTouched();
+      return;
+    }
+
+    const requestIds = selected.map(r => Number(r.id));
+    const remarks = String(this.bulkProcessForm.value.hrRemarks || '').trim();
+    if (!remarks) {
+      this.bulkProcessForm.get('hrRemarks')?.setErrors({ required: true });
+      this.bulkProcessForm.markAllAsTouched();
+      return;
+    }
+
+    this.isBulkProcessing = true;
+    this.cdr.markForCheck();
+
+    this.attendanceService.bulkUpdateRegularizationStatus({
+      requestIds,
+      status: this.bulkActionType,
+      hrRemarks: remarks
+    }).subscribe({
+      next: (res: any) => {
+        this.isBulkProcessing = false;
+        this.bulkDrawerVisible = false;
+        this.clearSelection();
+
+        const data = res?.data;
+        const processedCount = data?.processedCount ?? requestIds.length;
+        const failedCount = data?.failedCount ?? 0;
+
+        this.messageService.add({
+          severity: 'success',
+          summary: `Bulk ${this.bulkActionType}`,
+          detail: res?.message || `${processedCount} request(s) ${this.bulkActionType.toLowerCase()} successfully.`
+        });
+
+        if (failedCount > 0 && Array.isArray(data?.failed) && data.failed.length > 0) {
+          const reasons = data.failed
+            .slice(0, 3)
+            .map((f: any) => `#${f.id}: ${f.reason}`)
+            .join(' | ');
+          this.messageService.add({
+            severity: 'warn',
+            summary: `${failedCount} Request(s) Skipped`,
+            detail: reasons,
+            life: 6000
+          });
+        }
+
+        this.notificationService.triggerRefresh();
+        this.loadCompanyRequests();
+      },
+      error: (err: any) => {
+        this.isBulkProcessing = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Bulk Action Failed',
+          detail: err?.error?.message || 'Unable to process selected regularization requests.'
+        });
+        this.cdr.markForCheck();
+      }
     });
   }
 
   clearFilters() {
-    this.activeTab = 'All';
+    this.activeTab = 'Pending';
     this.typeFilter = 'All';
+    this.employeeFilter = 'All';
+    this.clearSelection();
     this.loadCompanyRequests();
   }
 
@@ -240,8 +474,6 @@ export class ApprovalAttendanceRegularization implements OnInit {
     });
   }
 
-
-
   processRequest(status: 'Approved' | 'Rejected') {
     if (!this.selectedRequest) return;
     if (this.processForm.invalid) {
@@ -254,13 +486,14 @@ export class ApprovalAttendanceRegularization implements OnInit {
     } else {
       this.isRejecting = true;
     }
-    const finalStatus = status; // Keep it as 'Approved' or 'Rejected' to match backend expectation
-    const currentRemarks = this.processForm.value.hrRemarks;
+    this.cdr.markForCheck();
 
-    // Submit status update to database API
+    const finalStatus = status;
+    const currentRemarks = String(this.processForm.value.hrRemarks || '').trim();
+
     this.attendanceService.updateRegularizationStatus(this.selectedRequest.id, finalStatus, currentRemarks).subscribe({
       next: () => {
-        // Update local array object state
+        this.selectedIds.delete(Number(this.selectedRequest.id));
         this.requests = this.requests.map((req: any) => {
           if (req.id === this.selectedRequest.id) {
             return {
@@ -280,22 +513,13 @@ export class ApprovalAttendanceRegularization implements OnInit {
         this.cdr.markForCheck();
       },
       error: (err: any) => {
-        // Fallback simulation if backend fails/unimplemented
-        this.requests = this.requests.map((req: any) => {
-          if (req.id === this.selectedRequest.id) {
-            return {
-              ...req,
-              status: status,
-              hrRemarks: currentRemarks
-            };
-          }
-          return req;
-        });
-
-        this.detailDrawerVisible = false;
         this.isApproving = false;
         this.isRejecting = false;
-        this.messageService.add({ severity: 'success', summary: 'Mock Status Updated', detail: `Request ${status} updated in memory.` });
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err?.error?.message || `Failed to ${status.toLowerCase()} regularization request.`
+        });
         this.cdr.markForCheck();
       }
     });
